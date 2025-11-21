@@ -1,0 +1,153 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String      @id @default(cuid())
+  email         String      @unique
+  name          String?
+  passwordHash  String
+  profession    Profession?
+
+  subscriptionTier   SubscriptionTier @default(FREE_TRIAL)
+  subscriptionStatus String           @default("active")
+  trialEndsAt        DateTime?
+  paidAt             DateTime?
+
+  createdAt   DateTime  @default(now())
+  lastLoginAt DateTime?
+
+  apiKeys              ApiKey[]
+  tokenUsages          TokenUsage[]
+  teamMemberships      TeamMember[]
+  ownedTeams           Team[]
+  passwordResetTokens  PasswordResetToken[]
+
+  @@index([email])
+}
+
+model ApiKey {
+  id           String   @id @default(cuid())
+  userId       String
+  provider     Provider
+  encryptedKey String
+  nickname     String?
+  isActive     Boolean  @default(true)
+  lastSyncedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model TokenUsage {
+  id            String   @id @default(cuid())
+  userId        String
+  provider      Provider
+  model         String
+  date          DateTime @db.Date
+  inputTokens   BigInt   @default(0)
+  outputTokens  BigInt   @default(0)
+  totalTokens   BigInt   @default(0)
+  estimatedCost Decimal  @db.Decimal(10, 6)
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider, model, date])
+  @@index([userId, date])
+  @@index([date])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner   User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members TeamMember[]
+
+  @@index([ownerId])
+}
+
+model TeamMember {
+  id       String   @id @default(cuid())
+  teamId   String
+  userId   String
+  role     TeamRole @default(MEMBER)
+  joinedAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model BenchmarkStat {
+  id                String   @id @default(cuid())
+  profession        String
+  period            String
+  userCount         Int
+  avgTotalTokens    BigInt
+  medianTotalTokens BigInt
+  p90TotalTokens    BigInt
+  updatedAt         DateTime @updatedAt
+
+  @@unique([profession, period])
+  @@index([profession])
+}
+
+enum Provider {
+  OPENAI
+  ANTHROPIC
+}
+
+enum SubscriptionTier {
+  FREE_TRIAL
+  LIFETIME
+  PREMIUM
+  ENTERPRISE
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum TeamRole {
+  OWNER
+  MEMBER
+}
+
+enum Profession {
+  DEVELOPER
+  WRITER
+  MARKETER
+  DESIGNER
+  PM
+  OTHER
+}

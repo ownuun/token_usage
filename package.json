@@ -1,20 +1,58 @@
 {
-  "name": "@ownuun/token-usage-setup",
+  "name": "token_usage",
   "version": "1.0.0",
-  "description": "Install BMAD workflows and Claude commands for token usage project",
-  "bin": {
-    "token-usage-setup": "./bin/install.js"
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
   },
-  "files": [
-    ".bmad",
-    ".claude",
-    "bin"
-  ],
-  "keywords": [
-    "bmad",
-    "claude",
-    "workflows"
-  ],
-  "author": "ownuun",
-  "license": "MIT"
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ownuun/ownuun_1_auto.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ownuun/ownuun_1_auto/issues"
+  },
+  "homepage": "https://github.com/ownuun/ownuun_1_auto#readme",
+  "dependencies": {
+    "@prisma/client": "^7.0.0",
+    "bcrypt": "^6.0.0",
+    "next": "^14.2.33",
+    "next-auth": "^5.0.0-beta.30",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/bcrypt": "^6.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.6",
+    "@types/react-dom": "^19.2.3",
+    "autoprefixer": "^10.4.22",
+    "dotenv": "^17.2.3",
+    "eslint": "^9.39.1",
+    "eslint-config-next": "^16.0.3",
+    "jest": "^30.2.0",
+    "jest-environment-jsdom": "^30.2.0",
+    "postcss": "^8.5.6",
+    "prisma": "^7.0.0",
+    "tailwindcss": "^4.1.17",
+    "typescript": "^5.9.3"
+  }
 }
