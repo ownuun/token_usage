@@ -6,6 +6,5 @@ node_modules/
 # Keep these folders locally but don't track in git
 .bmad/
 .claude/
-docs/
 
 /generated/prisma
