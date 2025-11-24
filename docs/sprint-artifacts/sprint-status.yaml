@@ -53,15 +53,25 @@ development_status:
   2-4-payment-history-view: backlog
   epic-2-retrospective: optional
 
-  # Epic 3: AI 서비스 연동
+  # Epic 3: AI 서비스 연동 및 SDK
   epic-3: backlog
-  3-1-api-key-registration: backlog
+  3-1-api-key-registration-multi-service: backlog
   3-2-api-key-validation: backlog
   3-3-api-key-management: backlog
-  3-4-daily-auto-sync: backlog
-  3-5-manual-sync: backlog
-  3-6-sync-status-display: backlog
+  3-4-lifetoken-sdk-development: backlog
+  3-5-claude-code-plugin: backlog
+  3-6-tracking-key-issuance: backlog
   epic-3-retrospective: optional
+
+  # Epic 3A: 상세 요청 추적 (핵심 신규)
+  epic-3a: backlog
+  3a-1-request-recording-api: backlog
+  3a-2-request-timeline: backlog
+  3a-3-request-detail-view: backlog
+  3a-4-prompt-search: backlog
+  3a-5-project-grouping: backlog
+  3a-6-tag-management: backlog
+  epic-3a-retrospective: optional
 
   # Epic 4: 개인 대시보드 & 분석
   epic-4: backlog

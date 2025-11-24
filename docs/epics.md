@@ -9,11 +9,16 @@
 
 ## Epic 개요
 
-LifeToken MVP를 **8개 Epic**으로 분해했습니다. 각 Epic은 독립적으로 배포 가능한 기능 단위이며, 여러 User Story로 구성됩니다.
+LifeToken MVP를 **9개 Epic**으로 분해했습니다. 각 Epic은 독립적으로 배포 가능한 기능 단위이며, 여러 User Story로 구성됩니다.
 
-**총 Epic:** 8개
-**총 Story:** 40개
+**총 Epic:** 9개
+**총 Story:** 52개 (기존 40개 + 상세 추적 12개)
 **우선순위:** P0 (필수) / P1 (중요) / P2 (선택)
+
+**핵심 변경사항:**
+- ✨ **Epic 3A (신규)**: 상세 요청 추적 - 프롬프트/응답 전체 기록
+- 🔄 **Epic 3 (수정)**: AI 서비스 연동 - Claude/GPT/Gemini 지원, SDK 래퍼
+- 📊 **Epic 4 (확장)**: 대시보드에 요청 타임라인 및 프로젝트별 분석 추가
 
 ---
 
@@ -202,32 +207,33 @@ LifeToken MVP를 **8개 Epic**으로 분해했습니다. 각 Epic은 독립적�
 
 ---
 
-## Epic 3: AI 서비스 연동
+## Epic 3: AI 서비스 연동 및 SDK
 
-**목표:** 사용자가 OpenAI와 Anthropic API 키를 등록하고 토큰 사용량을 동기화할 수 있다
+**목표:** 사용자가 Claude/GPT/Gemini API 키를 등록하고 LifeToken SDK를 통해 실시간 추적할 수 있다
 
-**FR 매핑:** FR13-FR21
+**FR 매핑:** FR13-FR20
 **우선순위:** P0 (MVP 필수)
 **의존성:** Epic 1, Epic 2
 
-### Story 3.1: API 키 등록
+### Story 3.1: API 키 등록 (다중 서비스)
 
 **As a** 사용자
-**I want to** OpenAI와 Anthropic API 키를 등록하고
+**I want to** Claude, GPT, Gemini API 키를 등록하고
 **So that** 내 토큰 사용량을 추적할 수 있다
 
 **Acceptance Criteria:**
 - [ ] "AI 서비스 연결" 화면
-- [ ] OpenAI API 키 입력 필드
-- [ ] Anthropic API 키 입력 필드
-- [ ] 별칭(Nickname) 입력 가능
+- [ ] Claude (Anthropic) API 키 입력 필드
+- [ ] GPT (OpenAI) API 키 입력 필드
+- [ ] Gemini (Google AI) API 키 입력 필드
+- [ ] 각 서비스별 별칭(Nickname) 입력 가능
 - [ ] 저장 버튼 클릭 시 AES-256 암호화하여 DB 저장
 - [ ] 성공 알림 표시
 
 **Technical Notes:**
 - /api/api-keys POST
 - crypto.createCipheriv (AES-256-GCM)
-- ApiKey 모델
+- ApiKey 모델 (provider: CLAUDE | OPENAI | GEMINI)
 
 ---
 
@@ -270,65 +276,192 @@ LifeToken MVP를 **8개 Epic**으로 분해했습니다. 각 Epic은 독립적�
 
 ---
 
-### Story 3.4: 일일 자동 동기화
+### Story 3.4: LifeToken SDK 개발
 
-**As a** 시스템
-**I want to** 매일 새벽 2시에 모든 활성 API 키의 토큰 사용량을 자동 동기화하고
-**So that** 사용자가 최신 데이터를 볼 수 있다
+**As a** 개발자
+**I want to** LifeToken SDK를 사용하여 AI 요청을 보내고
+**So that** 모든 요청이 자동으로 추적된다
 
 **Acceptance Criteria:**
-- [ ] Vercel Cron 설정 (0 2 * * *)
-- [ ] 모든 활성 ApiKey 조회
-- [ ] OpenAI 사용량 API 호출
-- [ ] Anthropic 사용량 API 호출
-- [ ] TokenUsage 모델에 Upsert
-- [ ] lastSyncedAt 업데이트
-- [ ] 실패 시 로깅 및 계속 진행
+- [ ] @lifetoken/sdk npm 패키지 생성
+- [ ] Claude, OpenAI, Gemini 클라이언트 래퍼 구현
+- [ ] 원본 API 호출 후 LifeToken 서버에 자동 전송
+- [ ] 프로젝트 태그, 커스텀 태그 지원
+- [ ] 비동기 전송 (원본 API 응답 지연 없음)
+- [ ] 에러 핸들링 (추적 실패해도 원본 응답 반환)
 
 **Technical Notes:**
-- /api/cron/daily-sync
-- CRON_SECRET 인증
+- TypeScript
+- 원본 SDK 래핑 (Anthropic SDK, OpenAI SDK, Google AI SDK)
+- POST /api/requests
 
 ---
 
-### Story 3.5: 수동 동기화
+### Story 3.5: Claude Code 플러그인 개발
+
+**As a** Claude Code 사용자
+**I want to** Claude Code에 LifeToken 플러그인을 설치하고
+**So that** 코딩 세션이 자동으로 추적된다
+
+**Acceptance Criteria:**
+- [ ] Claude Code 플러그인 패키지 생성
+- [ ] onRequestComplete 훅 구현
+- [ ] 프로젝트명 자동 감지
+- [ ] 세션 ID 자동 생성
+- [ ] LifeToken 서버에 자동 전송
+- [ ] 설정 UI (tracking key 입력)
+
+**Technical Notes:**
+- Claude Code Plugin API
+- POST /api/requests (source: "claude-code")
+
+---
+
+### Story 3.6: 사용자 추적 키 발급
 
 **As a** 사용자
-**I want to** 수동으로 즉시 동기화를 실행하고
-**So that** 실시간으로 최신 데이터를 확인할 수 있다
+**I want to** LifeToken 추적 키를 발급받고
+**So that** SDK/플러그인에서 사용할 수 있다
 
 **Acceptance Criteria:**
-- [ ] 대시보드에 "지금 동기화" 버튼
-- [ ] 버튼 클릭 시 로딩 표시
-- [ ] 동기화 진행 중 프로그레스 표시
-- [ ] 완료 시 "동기화 완료" 알림
-- [ ] 실패 시 오류 메시지
-- [ ] Rate limiting: 분당 1회
+- [ ] 프로필 화면에 "추적 키" 섹션
+- [ ] "새 키 생성" 버튼
+- [ ] 생성된 키 표시 (복사 가능)
+- [ ] 키 재생성 기능
+- [ ] 키 비활성화 기능
 
 **Technical Notes:**
-- /api/tokens/sync POST
-- React Query mutation
+- TrackingKey 모델 (userId, key, isActive)
+- JWT 토큰 생성
 
 ---
 
-### Story 3.6: 동기화 상태 표시
+## Epic 3A: 상세 요청 추적 (핵심 신규 기능)
+
+**목표:** 모든 AI 요청의 프롬프트/응답을 상세하게 기록하고 검색/조회할 수 있다
+
+**FR 매핑:** FR21-FR30
+**우선순위:** P0 (MVP 핵심)
+**의존성:** Epic 3
+
+### Story 3A.1: 요청 기록 API
+
+**As a** SDK/플러그인
+**I want to** AI 요청 상세 정보를 LifeToken에 전송하고
+**So that** 사용자가 나중에 조회할 수 있다
+
+**Acceptance Criteria:**
+- [ ] POST /api/requests 엔드포인트
+- [ ] 프롬프트/응답 암호화 저장
+- [ ] 메타데이터 저장 (모델, 토큰, 비용, 태그)
+- [ ] ApiRequest 모델에 저장
+- [ ] TokenUsage 집계 테이블도 업데이트 (비동기)
+- [ ] 인증 (tracking key 검증)
+
+**Technical Notes:**
+- AES-256-GCM 암호화
+- Prisma transaction
+- Background job for aggregation
+
+---
+
+### Story 3A.2: 요청 내역 타임라인
 
 **As a** 사용자
-**I want to** 각 AI 서비스의 마지막 동기화 시간을 확인하고
-**So that** 데이터가 최신인지 알 수 있다
+**I want to** 내 AI 요청 내역을 시간순으로 보고
+**So that** 언제 무엇을 물어봤는지 확인할 수 있다
 
 **Acceptance Criteria:**
-- [ ] API 키 목록에 "마지막 동기화" 표시
-- [ ] 상대 시간 표시 (예: "2시간 전")
-- [ ] 동기화 안 됨: "미동기화" 표시
+- [ ] 타임라인 뷰 화면
+- [ ] 시간순 정렬 (최신순)
+- [ ] 각 요청: 시간, 모델, 프롬프트 미리보기, 토큰 수
+- [ ] 무한 스크롤 또는 페이지네이션
+- [ ] 클릭 시 상세 모달
 
 **Technical Notes:**
-- lastSyncedAt 필드
-- date-fns 라이브러리
+- GET /api/requests?page=1&limit=20
+- 프롬프트 미리보기: 첫 100자
 
 ---
 
-## Epic 4: 개인 대시보드 & 분석
+### Story 3A.3: 요청 상세 조회
+
+**As a** 사용자
+**I want to** 특정 요청의 전체 프롬프트와 응답을 보고
+**So that** 과거 대화를 확인할 수 있다
+
+**Acceptance Criteria:**
+- [ ] 상세 모달 또는 페이지
+- [ ] 전체 프롬프트 표시
+- [ ] 전체 응답 표시
+- [ ] 메타데이터 (모델, 토큰, 비용, 시간)
+- [ ] 태그 표시
+- [ ] 복사 버튼 (프롬프트/응답 각각)
+
+**Technical Notes:**
+- GET /api/requests/:id
+- 암호화된 내용 복호화 후 표시
+
+---
+
+### Story 3A.4: 프롬프트 검색
+
+**As a** 사용자
+**I want to** 프롬프트 내용으로 검색하고
+**So that** 특정 대화를 빠르게 찾을 수 있다
+
+**Acceptance Criteria:**
+- [ ] 검색 바 UI
+- [ ] 키워드 입력 시 실시간 검색
+- [ ] 프롬프트 내용 전문 검색
+- [ ] 검색 결과 하이라이팅
+- [ ] 날짜 범위 필터
+- [ ] 모델 필터
+
+**Technical Notes:**
+- GET /api/requests/search?q=keyword
+- PostgreSQL full-text search 또는 LIKE
+
+---
+
+### Story 3A.5: 프로젝트별 그룹화
+
+**As a** 사용자
+**I want to** 프로젝트별로 사용량을 보고
+**So that** 어떤 프로젝트에 토큰을 많이 썼는지 알 수 있다
+
+**Acceptance Criteria:**
+- [ ] 프로젝트 탭 또는 필터
+- [ ] 프로젝트별 총 토큰 수
+- [ ] 프로젝트별 총 비용
+- [ ] 프로젝트별 요청 개수
+- [ ] 클릭 시 해당 프로젝트 요청만 표시
+
+**Technical Notes:**
+- GET /api/requests/by-project
+- GROUP BY projectTag
+
+---
+
+### Story 3A.6: 태그 관리
+
+**As a** 사용자
+**I want to** 요청에 커스텀 태그를 추가하고
+**So that** 나중에 태그로 필터링할 수 있다
+
+**Acceptance Criteria:**
+- [ ] 요청 상세 화면에서 태그 추가/삭제
+- [ ] 자동완성 (기존 태그 제안)
+- [ ] 태그 클릭 시 해당 태그 요청만 필터링
+- [ ] 태그별 통계 (사용 빈도)
+
+**Technical Notes:**
+- PATCH /api/requests/:id (customTags 업데이트)
+- Array field in Prisma
+
+---
+
+## Epic 4: 개인 대시보드 & 분석 (확장)
 
 **목표:** 사용자가 자신의 토큰 사용량을 시각화하고 분석할 수 있다
 
@@ -790,14 +923,15 @@ LifeToken MVP를 **8개 Epic**으로 분해했습니다. 각 Epic은 독립적�
 
 ## Story 우선순위 요약
 
-### P0 (MVP 필수) - 36 Stories
+### P0 (MVP 필수) - 48 Stories
 - Epic 1: 5개 (인증 및 계정)
 - Epic 2: 4개 (구독 및 결제)
-- Epic 3: 6개 (AI 서비스 연동)
-- Epic 4: 6개 (개인 대시보드)
+- Epic 3: 6개 (AI 서비스 연동 + SDK)
+- **Epic 3A: 6개 (상세 요청 추적) ← 신규 핵심 기능**
+- Epic 4: 6개 (개인 대시보드 + 타임라인)
 - Epic 5: 4개 (벤치마킹)
 - Epic 6: 6개 (팀 관리)
-- Epic 7: 4개 (팀 분석)
+- Epic 7: 6개 (팀 분석 + 프로젝트별 투명성)
 - Epic 8: 1개 (체험 종료 알림)
 
 ### P1 (중요) - 4 Stories
@@ -805,30 +939,41 @@ LifeToken MVP를 **8개 Epic**으로 분해했습니다. 각 Epic은 독립적�
 
 ---
 
-## 구현 순서 제안
+## 구현 순서 제안 (수정)
 
 **Sprint 1 (Week 1-2): 기반 인프라**
 - Epic 1: 인증 및 계정 관리 (5 stories)
 - Epic 2: 구독 및 결제 (4 stories)
 
-**Sprint 2 (Week 3-4): 핵심 기능**
-- Epic 3: AI 서비스 연동 (6 stories)
-- Epic 4: 개인 대시보드 (6 stories)
+**Sprint 2 (Week 3-4): SDK 및 추적 시스템 (핵심!)**
+- Epic 3: AI 서비스 연동 (Story 3.1-3.3: API 키 관리)
+- Epic 3: SDK 개발 (Story 3.4-3.6: SDK, 플러그인, 추적 키)
+- Epic 3A: 요청 기록 API (Story 3A.1: 백엔드 인프라)
 
-**Sprint 3 (Week 5-6): 차별화 기능**
+**Sprint 3 (Week 5-6): 상세 추적 UI**
+- Epic 3A: 나머지 Story (3A.2-3A.6: 타임라인, 검색, 프로젝트)
+- Epic 4: 개인 대시보드 기본 (Story 4.1-4.4: 그래프, 통계)
+
+**Sprint 4 (Week 7-8): 대시보드 완성**
+- Epic 4: 나머지 Story (4.5-4.6: 비용, 내보내기)
 - Epic 5: 벤치마킹 (4 stories)
-- Epic 6: 팀 관리 (6 stories)
 
-**Sprint 4 (Week 7-8): 완성 및 보완**
-- Epic 7: 팀 분석 (4 stories)
+**Sprint 5 (Week 9-10): 팀 기능**
+- Epic 6: 팀 관리 (6 stories)
+- Epic 7: 팀 분석 (6 stories)
+
+**Sprint 6 (Week 11-12): 완성 및 보완**
 - Epic 8: 알림 및 데이터 관리 (4 stories)
 - 버그 수정 및 성능 최적화
+- Claude Code 플러그인 최종 테스트
 
 ---
 
-**총 개발 기간:** 8주 (2개월)
-**MVP 배포 준비:** Sprint 3 완료 후 (6주차)
-**Full Release:** Sprint 4 완료 후 (8주차)
+**총 개발 기간:** 12주 (3개월) - 상세 추적 기능 추가로 4주 증가
+**Core MVP 배포:** Sprint 3 완료 후 (6주차) - SDK + 상세 추적 동작
+**Full MVP 배포:** Sprint 4 완료 후 (8주차) - 대시보드 완성
+**Team Features:** Sprint 5 완료 후 (10주차)
+**Full Release:** Sprint 6 완료 후 (12주차)
 
 ---
 

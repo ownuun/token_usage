@@ -142,6 +142,7 @@ model User {
 
   // Relations
   apiKeys       ApiKey[]
+  apiRequests   ApiRequest[]
   tokenUsages   TokenUsage[]
   teamMemberships TeamMember[]
   ownedTeams    Team[]
@@ -151,7 +152,7 @@ model User {
 model ApiKey {
   id            String   @id @default(cuid())
   userId        String
-  provider      Provider // OPENAI | ANTHROPIC
+  provider      Provider // CLAUDE | OPENAI | GEMINI
   encryptedKey  String   // AES-256 암호화
   nickname      String?
   isActive      Boolean  @default(true)
@@ -165,7 +166,40 @@ model ApiKey {
   @@index([userId])
 }
 
-// TokenUsage - 일별 토큰 사용량
+// ApiRequest - 개별 AI 요청 상세 기록 (핵심 테이블)
+model ApiRequest {
+  id              String   @id @default(cuid())
+  userId          String
+  provider        Provider
+  model           String   // gpt-4, claude-3.5-sonnet, gemini-pro 등
+
+  // 토큰 정보
+  promptTokens    Int
+  completionTokens Int
+  totalTokens     Int
+  estimatedCost   Decimal  @db.Decimal(10, 6)
+
+  // 프롬프트/응답 내용 (암호화 저장)
+  prompt          String   @db.Text
+  response        String   @db.Text
+
+  // 메타데이터
+  projectTag      String?  // 프로젝트명
+  customTags      String[] // 커스텀 태그 배열
+  source          String?  // "sdk", "claude-code", "manual"
+  sessionId       String?  // Claude Code 세션 ID
+
+  timestamp       DateTime @default(now())
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, timestamp])
+  @@index([userId, projectTag])
+  @@index([userId, provider])
+  @@index([timestamp])
+}
+
+// TokenUsage - 일별 토큰 사용량 집계 (대시보드용 빠른 조회)
 model TokenUsage {
   id            String   @id @default(cuid())
   userId        String
@@ -236,8 +270,9 @@ model BenchmarkStat {
 }
 
 enum Provider {
-  OPENAI
-  ANTHROPIC
+  CLAUDE      // Anthropic API
+  OPENAI      // OpenAI API (GPT, o1)
+  GEMINI      // Google AI API
 }
 
 enum SubscriptionTier {
@@ -256,10 +291,32 @@ enum TeamRole {
 ### 3.2 데이터 관계
 
 - **User 1:N ApiKey** - 한 사용자가 여러 AI 서비스 API 키 등록 가능
-- **User 1:N TokenUsage** - 한 사용자의 일별 토큰 사용 기록
+- **User 1:N ApiRequest** - 한 사용자의 모든 AI 요청 상세 기록 (핵심)
+- **User 1:N TokenUsage** - 한 사용자의 일별 토큰 사용 집계 (대시보드 최적화용)
 - **User 1:N TeamMember** - 한 사용자가 여러 팀에 소속 가능
 - **Team 1:1 User (owner)** - 팀 오너
 - **Team 1:N TeamMember** - 팀에 여러 멤버
+
+### 3.3 데이터 저장 전략
+
+**이중 저장 구조:**
+
+1. **ApiRequest (상세 기록)**
+   - 모든 AI 요청의 프롬프트/응답 전체 저장
+   - 검색, 필터링, 상세 조회용
+   - 프롬프트/응답 내용은 암호화 저장
+   - 인덱스: userId + timestamp, userId + projectTag
+
+2. **TokenUsage (집계 데이터)**
+   - 일별로 집계된 토큰 사용량
+   - 대시보드 빠른 조회용
+   - 벤치마킹 통계 계산용
+   - 인덱스: userId + date, date
+
+**이유:**
+- ApiRequest: 사용자가 과거 대화 검색할 때 빠른 조회
+- TokenUsage: 대시보드 그래프 렌더링 시 빠른 집계
+- 두 테이블 모두 필요한 이유: 성능 최적화 (대시보드는 집계만, 검색은 상세 데이터)
 
 ---
 
@@ -291,10 +348,18 @@ enum TeamRole {
   DELETE /api/api-keys/:id
   POST   /api/api-keys/:id/verify
 
-/api/tokens/*            - 토큰 사용량
+/api/requests/*          - AI 요청 상세 기록 (핵심)
+  POST   /api/requests               (새 요청 기록)
+  GET    /api/requests               (요청 내역 조회, 페이지네이션)
+  GET    /api/requests/:id           (특정 요청 상세)
+  GET    /api/requests/search        (프롬프트 검색)
+  GET    /api/requests/timeline      (타임라인 뷰)
+  GET    /api/requests/by-project    (프로젝트별 그룹화)
+
+/api/tokens/*            - 토큰 사용량 집계
   GET    /api/tokens/usage           (시간 범위 쿼리)
   GET    /api/tokens/stats           (집계 통계)
-  POST   /api/tokens/sync            (수동 동기화)
+  POST   /api/tokens/sync            (수동 동기화 - 구버전 API용)
   GET    /api/tokens/export          (CSV/JSON 내보내기)
 
 /api/teams/*             - 팀 관리
@@ -351,7 +416,145 @@ export async function requireTeamAccess(userId: string, teamId: string) {
 
 ## 5. 핵심 기능 구현
 
-### 5.1 토큰 동기화 시스템
+### 5.1 실시간 요청 추적 시스템 (핵심)
+
+**LifeToken SDK 래퍼:**
+
+```typescript
+// @lifetoken/sdk
+import { Anthropic } from '@anthropic-ai/sdk';
+import { OpenAI } from 'openai';
+
+export class LifeTokenClient {
+  private client: Anthropic | OpenAI;
+  private trackingKey: string;
+  private provider: 'claude' | 'openai' | 'gemini';
+
+  constructor(config: {
+    apiKey: string;
+    provider: 'claude' | 'openai' | 'gemini';
+    trackingKey: string; // LifeToken 사용자 추적 키
+    projectTag?: string;
+  }) {
+    this.trackingKey = config.trackingKey;
+    this.provider = config.provider;
+
+    // 원본 클라이언트 초기화
+    if (config.provider === 'claude') {
+      this.client = new Anthropic({ apiKey: config.apiKey });
+    } else if (config.provider === 'openai') {
+      this.client = new OpenAI({ apiKey: config.apiKey });
+    }
+  }
+
+  async messages.create(params: MessageCreateParams) {
+    const startTime = Date.now();
+
+    // 원본 API 호출
+    const response = await this.client.messages.create(params);
+
+    // LifeToken 서버에 기록 전송 (비동기, non-blocking)
+    this.trackRequest({
+      provider: this.provider,
+      model: params.model,
+      prompt: this.extractPrompt(params.messages),
+      response: response.content[0].text,
+      promptTokens: response.usage.input_tokens,
+      completionTokens: response.usage.output_tokens,
+      totalTokens: response.usage.input_tokens + response.usage.output_tokens,
+      projectTag: this.config.projectTag,
+      timestamp: new Date(startTime)
+    }).catch(err => console.error('LifeToken tracking failed:', err));
+
+    // 원본 응답 반환
+    return response;
+  }
+
+  private async trackRequest(data: RequestData) {
+    await fetch('https://api.lifetoken.app/api/requests', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.trackingKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+  }
+}
+```
+
+**Claude Code 플러그인:**
+
+```typescript
+// claude-code-lifetoken-plugin
+export class ClaudeCodePlugin {
+  private trackingKey: string;
+
+  // Claude Code hook: 모든 요청 후 자동 실행
+  async onRequestComplete(context: RequestContext) {
+    const { request, response, usage, projectPath } = context;
+
+    // 프로젝트명 추출
+    const projectTag = path.basename(projectPath);
+
+    // LifeToken에 기록
+    await this.trackRequest({
+      provider: 'claude',
+      model: request.model,
+      prompt: request.messages.map(m => m.content).join('\n'),
+      response: response.content,
+      promptTokens: usage.input_tokens,
+      completionTokens: usage.output_tokens,
+      totalTokens: usage.input_tokens + usage.output_tokens,
+      projectTag,
+      source: 'claude-code',
+      sessionId: context.sessionId,
+      timestamp: new Date()
+    });
+  }
+}
+```
+
+**API 엔드포인트 구현:**
+
+```typescript
+// /api/requests/route.ts
+export async function POST(req: Request) {
+  const session = await getServerSession();
+  const data = await req.json();
+
+  // 프롬프트/응답 암호화
+  const encryptedPrompt = await encrypt(data.prompt);
+  const encryptedResponse = await encrypt(data.response);
+
+  // DB에 저장
+  const apiRequest = await prisma.apiRequest.create({
+    data: {
+      userId: session.user.id,
+      provider: data.provider.toUpperCase(),
+      model: data.model,
+      promptTokens: data.promptTokens,
+      completionTokens: data.completionTokens,
+      totalTokens: data.totalTokens,
+      estimatedCost: calculateCost(data),
+      prompt: encryptedPrompt,
+      response: encryptedResponse,
+      projectTag: data.projectTag,
+      customTags: data.customTags || [],
+      source: data.source || 'sdk',
+      sessionId: data.sessionId,
+      timestamp: new Date(data.timestamp)
+    }
+  });
+
+  // TokenUsage 집계 테이블도 업데이트 (비동기)
+  updateDailyUsage(session.user.id, data).catch(console.error);
+
+  return Response.json({ success: true, id: apiRequest.id });
+}
+```
+
+### 5.2 토큰 동기화 시스템 (레거시 API용)
 
 **일일 자동 동기화 (Vercel Cron):**
 
