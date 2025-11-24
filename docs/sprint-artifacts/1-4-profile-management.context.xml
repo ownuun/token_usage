@@ -1,0 +1,297 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>4</storyId>
+    <title>프로필 관리</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-4-profile-management.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>사용자</asA>
+    <iWant>내 프로필 정보(이름, 직종)를 수정하고</iWant>
+    <soThat>정확한 벤치마킹을 받을 수 있다</soThat>
+    <tasks>
+      <task id="1" ac="2">
+        <title>Prisma Schema 확장 및 직종 Enum 정의</title>
+        <subtasks>
+          <subtask>Profession Enum 정의 (DEVELOPER, WRITER, MARKETER, DESIGNER, PM, OTHER)</subtask>
+          <subtask>User.profession 필드를 String에서 Profession Enum으로 변경 (nullable 유지)</subtask>
+          <subtask>Prisma migrate 또는 generate 실행</subtask>
+        </subtasks>
+      </task>
+      <task id="2" ac="3">
+        <title>프로필 API 엔드포인트 구현</title>
+        <subtasks>
+          <subtask>GET /api/users/me - 인증 확인 및 사용자 정보 조회</subtask>
+          <subtask>PATCH /api/users/me - 인증 확인, body 검증, name/profession 업데이트</subtask>
+        </subtasks>
+      </task>
+      <task id="3" ac="1,2,4">
+        <title>프로필 UI 구현</title>
+        <subtasks>
+          <subtask>프로필 페이지 (서버 컴포넌트) - 초기 데이터 페칭</subtask>
+          <subtask>ProfileForm 클라이언트 컴포넌트 - 이름 입력, 직종 드롭다운, 저장 버튼</subtask>
+          <subtask>handleSubmit - API 호출, 로딩 상태, 성공/실패 알림</subtask>
+        </subtasks>
+      </task>
+      <task id="4" ac="1">
+        <title>네비게이션 통합</title>
+        <subtasks>
+          <subtask>대시보드/네비게이션에 프로필 링크 추가</subtask>
+        </subtasks>
+      </task>
+      <task id="5" ac="1,2,3,4">
+        <title>통합 테스트 작성</title>
+        <subtasks>
+          <subtask>GET /api/users/me - 인증/비인증 테스트</subtask>
+          <subtask>PATCH /api/users/me - name, profession 업데이트 테스트</subtask>
+          <subtask>PATCH /api/users/me - Enum 검증, 빈 body 처리</subtask>
+        </subtasks>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">
+      <description>프로필 화면에서 이름, 직종 수정 가능</description>
+      <detail>사용자가 프로필 페이지에서 이름(name)과 직종(profession) 필드를 수정할 수 있어야 함</detail>
+    </criterion>
+    <criterion id="2">
+      <description>직종 드롭다운</description>
+      <detail>직종 선택 시 드롭다운 메뉴 제공 (개발자, 작가, 마케터, 디자이너 등 - Enum 정의 필요)</detail>
+    </criterion>
+    <criterion id="3">
+      <description>저장 버튼 클릭 시 DB 업데이트</description>
+      <detail>"저장" 버튼 클릭 시 User 모델의 name, profession 필드가 업데이트됨</detail>
+    </criterion>
+    <criterion id="4">
+      <description>성공 알림 표시</description>
+      <detail>저장 성공 시 "프로필이 업데이트되었습니다" 등의 성공 메시지 표시</detail>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>LifeToken Epic & Story Breakdown</title>
+        <section>Epic 1 → Story 1.4: 프로필 관리</section>
+        <snippet>프로필 화면에서 이름, 직종 수정 가능. 직종 드롭다운 (개발자, 작가, 마케터, 디자이너 등). 저장 버튼 클릭 시 DB 업데이트. 성공 알림 표시. Technical Notes: /api/users/me PATCH 엔드포인트, Optimistic UI 업데이트.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>LifeToken 시스템 아키텍처</title>
+        <section>데이터 모델 → User</section>
+        <snippet>User 모델에 profession String? 필드 존재 (벤치마킹용). API 설계: GET /api/users/me, PATCH /api/users/me. 인증: NextAuth.js v5, JWT 세션, requireAuth 미들웨어 패턴.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-3-password-reset.md</path>
+        <title>Story 1.3: 비밀번호 재설정</title>
+        <section>Learnings from Previous Story</section>
+        <snippet>NextAuth.js v5 사용, getServerSession 인증 체크. API 패턴: session 체크, 에러 응답 형식. Prisma user 조회/업데이트 패턴. UI 폼: useState + handleChange + handleSubmit. Jest + mock Prisma 테스트 패턴.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <file>
+        <path>app/api/auth/[...nextauth]/route.ts</path>
+        <kind>API Route</kind>
+        <symbol>authOptions</symbol>
+        <lines>1-80</lines>
+        <reason>NextAuth 설정 export, 인증 패턴 재사용. authorize 함수에서 Prisma user 조회 및 업데이트 패턴 참고 가능.</reason>
+      </file>
+      <file>
+        <path>lib/prisma.ts</path>
+        <kind>Database Client</kind>
+        <symbol>prisma</symbol>
+        <lines>1-14</lines>
+        <reason>Prisma Client 싱글톤. 모든 API 라우트에서 import하여 DB 접근.</reason>
+      </file>
+      <file>
+        <path>prisma/schema.prisma</path>
+        <kind>Database Schema</kind>
+        <symbol>User</symbol>
+        <lines>15-37</lines>
+        <reason>User 모델 정의. profession String? 필드 존재 - Enum으로 변경 필요. name String? 필드 존재 - 업데이트 대상.</reason>
+      </file>
+      <file>
+        <path>app/api/auth/signup/route.ts</path>
+        <kind>API Route</kind>
+        <symbol>POST</symbol>
+        <lines>1-100</lines>
+        <reason>API 라우트 패턴 참고: 요청 검증, Prisma 조회/생성, 에러 처리, NextResponse.json 사용법.</reason>
+      </file>
+      <file>
+        <path>app/login/page.tsx</path>
+        <kind>UI Component</kind>
+        <symbol>LoginPage</symbol>
+        <lines>1-150</lines>
+        <reason>UI 폼 패턴 참고: useState, handleChange, handleSubmit, 에러 표시, Tailwind CSS 스타일.</reason>
+      </file>
+      <file>
+        <path>app/signup/page.tsx</path>
+        <kind>UI Component</kind>
+        <symbol>SignupPage</symbol>
+        <lines>1-200</lines>
+        <reason>폼 검증 패턴, 성공 알림 표시, 클라이언트 상태 관리 참고.</reason>
+      </file>
+      <file>
+        <path>__tests__/integration/auth/login.test.ts</path>
+        <kind>Test</kind>
+        <symbol>Integration Tests</symbol>
+        <lines>1-200</lines>
+        <reason>Jest + mock Prisma 테스트 패턴. getServerSession mock 패턴. API 인증 테스트 작성법.</reason>
+      </file>
+    </code>
+
+    <dependencies>
+      <node>
+        <package name="next" version="^14.2.33" />
+        <package name="react" version="^18.3.1" />
+        <package name="react-dom" version="^18.3.1" />
+        <package name="next-auth" version="^5.0.0-beta.30" />
+        <package name="@prisma/client" version="^7.0.0" />
+        <package name="bcrypt" version="^6.0.0" />
+        <package name="typescript" version="^5.9.3" />
+        <package name="tailwindcss" version="^4.1.17" />
+        <package name="jest" version="^30.2.0" />
+        <package name="@testing-library/react" version="^16.3.0" />
+        <package name="@testing-library/jest-dom" version="^6.9.1" />
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="authentication">
+      모든 API 엔드포인트 (GET, PATCH /api/users/me)는 인증된 사용자만 접근 가능. getServerSession(authOptions) 사용하여 세션 확인. 세션 없으면 401 Unauthorized 응답.
+    </constraint>
+    <constraint type="authorization">
+      사용자는 자신의 프로필만 수정 가능. session.user.id와 업데이트 대상 user.id 일치 확인 필수.
+    </constraint>
+    <constraint type="validation">
+      name: 2-50자 제한. profession: Enum 값만 허용 (DEVELOPER, WRITER, MARKETER, DESIGNER, PM, OTHER). 클라이언트 + 서버 이중 검증.
+    </constraint>
+    <constraint type="database">
+      Prisma ORM 사용. Parameterized queries (SQL Injection 방어). User 모델 profession 필드를 String에서 Profession Enum으로 변경.
+    </constraint>
+    <constraint type="api-pattern">
+      NextResponse.json({ error: '...' }, { status: 400 }) 에러 응답 형식 유지. 성공 시 200 OK + 업데이트된 user 객체 반환.
+    </constraint>
+    <constraint type="ui-pattern">
+      React useState for form state. handleChange + handleSubmit 패턴. 성공 알림: 토스트 또는 인라인 메시지. Tailwind CSS 스타일 유지.
+    </constraint>
+    <constraint type="testing">
+      Jest + mock Prisma. 각 AC별 개별 테스트 작성. __tests__/integration/users/ 디렉토리에 profile.test.ts 생성.
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>GET /api/users/me</name>
+      <kind>REST Endpoint</kind>
+      <signature>
+        Request: GET /api/users/me
+        Headers: Cookie (NextAuth session)
+        Response: { id: string, email: string, name: string | null, profession: string | null }
+      </signature>
+      <path>app/api/users/me/route.ts</path>
+    </interface>
+    <interface>
+      <name>PATCH /api/users/me</name>
+      <kind>REST Endpoint</kind>
+      <signature>
+        Request: PATCH /api/users/me
+        Headers: Cookie (NextAuth session), Content-Type: application/json
+        Body: { name?: string, profession?: Profession }
+        Response: { id: string, email: string, name: string | null, profession: Profession | null }
+      </signature>
+      <path>app/api/users/me/route.ts</path>
+    </interface>
+    <interface>
+      <name>getServerSession</name>
+      <kind>Function</kind>
+      <signature>
+        async function getServerSession(authOptions): Promise&lt;Session | null&gt;
+        Returns session with user: { id, email, name }
+      </signature>
+      <path>next-auth (library)</path>
+    </interface>
+    <interface>
+      <name>prisma.user.findUnique</name>
+      <kind>Database Query</kind>
+      <signature>
+        prisma.user.findUnique({ where: { id: string } })
+        Returns User | null
+      </signature>
+      <path>lib/prisma.ts</path>
+    </interface>
+    <interface>
+      <name>prisma.user.update</name>
+      <kind>Database Mutation</kind>
+      <signature>
+        prisma.user.update({ where: { id: string }, data: { name?: string, profession?: Profession } })
+        Returns updated User
+      </signature>
+      <path>lib/prisma.ts</path>
+    </interface>
+    <interface>
+      <name>Profession Enum</name>
+      <kind>TypeScript Enum</kind>
+      <signature>
+        enum Profession {
+          DEVELOPER   // 개발자
+          WRITER      // 작가
+          MARKETER    // 마케터
+          DESIGNER    // 디자이너
+          PM          // 프로젝트 매니저
+          OTHER       // 기타
+        }
+      </signature>
+      <path>prisma/schema.prisma (to be added)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Jest 테스트 프레임워크 사용. Prisma Client mock (@jest/mock 또는 jest.mock). getServerSession mock으로 인증 시뮬레이션. 각 AC당 최소 1개 테스트 작성. 테스트 파일 위치: __tests__/integration/users/profile.test.ts. 기존 테스트 패턴 (__tests__/integration/auth/) 참고하여 일관성 유지.
+    </standards>
+    <locations>
+      __tests__/integration/users/*.test.ts
+      __tests__/unit/**/*.test.ts
+      __tests__/e2e/*.spec.ts (optional)
+    </locations>
+    <ideas>
+      <test ac="1,3">
+        <name>GET /api/users/me - 인증된 사용자 정보 조회 성공</name>
+        <approach>Mock getServerSession to return valid session. Mock prisma.user.findUnique to return user. Expect 200 OK with user data.</approach>
+      </test>
+      <test ac="1,3">
+        <name>GET /api/users/me - 비인증 사용자 401 에러</name>
+        <approach>Mock getServerSession to return null. Expect 401 Unauthorized response.</approach>
+      </test>
+      <test ac="3">
+        <name>PATCH /api/users/me - 이름 업데이트 성공</name>
+        <approach>Mock session. Mock prisma.user.update. Call with { name: "새이름" }. Expect 200 OK with updated name.</approach>
+      </test>
+      <test ac="2,3">
+        <name>PATCH /api/users/me - 직종 업데이트 성공</name>
+        <approach>Mock session. Mock prisma.user.update. Call with { profession: "DEVELOPER" }. Expect 200 OK with updated profession.</approach>
+      </test>
+      <test ac="2,3">
+        <name>PATCH /api/users/me - 잘못된 직종 Enum 값 거부</name>
+        <approach>Call with { profession: "INVALID" }. Expect 400 Bad Request with error message.</approach>
+      </test>
+      <test ac="3">
+        <name>PATCH /api/users/me - 빈 요청 body 처리</name>
+        <approach>Call with empty body {}. Expect 200 OK, no changes made (graceful handling).</approach>
+      </test>
+      <test ac="1,2,4">
+        <name>UI: 프로필 폼 렌더링 및 제출</name>
+        <approach>React Testing Library로 ProfileForm 렌더링. Input 값 변경. Submit 클릭. API 호출 verify. 성공 메시지 표시 확인.</approach>
+      </test>
+    </ideas>
+  </tests>
+</story-context>

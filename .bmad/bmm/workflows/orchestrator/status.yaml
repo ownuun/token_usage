@@ -1,0 +1,20 @@
+# Orchestrator Status Workflow
+name: orchestrator-status
+description: "현재 진행 상황 대시보드 표시"
+author: "ownuun"
+
+# Configuration
+config_source: "{project-root}/.bmad/bmm/config.yaml"
+output_folder: "{config_source}:output_folder"
+user_name: "{config_source}:user_name"
+communication_language: "{config_source}:communication_language"
+
+# Paths
+installed_path: "{project-root}/.bmad/bmm/workflows/orchestrator"
+workflow_status_file: "{config_source}:sprint_status_file"
+
+# Output configuration
+template: false
+instructions: "{installed_path}/status-instructions.md"
+
+standalone: true

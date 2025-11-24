@@ -1,0 +1,108 @@
+# generated: 2025-11-21
+# project: LifeToken
+# project_key: lifetoken
+# tracking_system: file-system
+# story_location: docs/sprint-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic exists in epic file but not contexted
+#   - contexted: Epic tech context created (required before drafting stories)
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - drafted: Story file created in stories folder
+#   - ready-for-dev: Draft approved and story context created
+#   - in-progress: Developer actively working on implementation
+#   - review: Under SM review (via code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - completed: Retrospective has been done
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epics should be 'contexted' before stories can be 'drafted'
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically drafts next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', SM reviews, then Dev moves to 'done'
+
+generated: 2025-11-21
+project: LifeToken
+project_key: lifetoken
+tracking_system: file-system
+story_location: docs/sprint-artifacts
+
+development_status:
+  # Epic 1: 사용자 인증 및 계정 관리
+  epic-1: contexted
+  1-1-email-signup: done
+  1-2-email-login: done
+  1-3-password-reset: done
+  1-4-profile-management: done
+  1-5-account-deletion: done
+  epic-1-retrospective: completed
+
+  # Epic 2: 구독 및 결제
+  epic-2: contexted
+  2-1-free-trial-start: done
+  2-2-trial-expiration-access-restriction: review
+  2-3-stripe-payment-integration: backlog
+  2-4-payment-history-view: backlog
+  epic-2-retrospective: optional
+
+  # Epic 3: AI 서비스 연동
+  epic-3: backlog
+  3-1-api-key-registration: backlog
+  3-2-api-key-validation: backlog
+  3-3-api-key-management: backlog
+  3-4-daily-auto-sync: backlog
+  3-5-manual-sync: backlog
+  3-6-sync-status-display: backlog
+  epic-3-retrospective: optional
+
+  # Epic 4: 개인 대시보드 & 분석
+  epic-4: backlog
+  4-1-cumulative-token-usage-display: backlog
+  4-2-daily-monthly-usage-graphs: backlog
+  4-3-service-usage-ratio-chart: backlog
+  4-4-time-range-filter: backlog
+  4-5-estimated-cost-calculation: backlog
+  4-6-data-export: backlog
+  epic-4-retrospective: optional
+
+  # Epic 5: 벤치마킹
+  epic-5: backlog
+  5-1-profession-selection: backlog
+  5-2-benchmarking-stats-calculation: backlog
+  5-3-profession-average-comparison: backlog
+  5-4-ranking-display: backlog
+  epic-5-retrospective: optional
+
+  # Epic 6: 팀 관리
+  epic-6: backlog
+  6-1-team-creation: backlog
+  6-2-team-member-invitation: backlog
+  6-3-team-list-view: backlog
+  6-4-team-switching: backlog
+  6-5-team-member-removal: backlog
+  6-6-team-deletion: backlog
+  epic-6-retrospective: optional
+
+  # Epic 7: 팀 분석 & 투명성
+  epic-7: backlog
+  7-1-team-member-usage-view: backlog
+  7-2-team-overall-stats: backlog
+  7-3-team-member-detailed-usage: backlog
+  7-4-api-key-security: backlog
+  epic-7-retrospective: optional
+
+  # Epic 8: 알림 및 데이터 관리
+  epic-8: backlog
+  8-1-sync-completion-notification: backlog
+  8-2-team-invitation-notification: backlog
+  8-3-trial-expiration-notification: backlog
+  8-4-gdpr-data-deletion: backlog
+  epic-8-retrospective: optional

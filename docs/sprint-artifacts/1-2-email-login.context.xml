@@ -1,0 +1,285 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>2</storyId>
+    <title>이메일 로그인</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-2-email-login.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>기존 사용자</asA>
+    <iWant>이메일과 비밀번호로 로그인하고</iWant>
+    <soThat>LifeToken 서비스를 계속 사용할 수 있다</soThat>
+    <tasks>
+### Task 1: NextAuth.js v5 설정 및 Credentials Provider 구성 (AC: #1-4)
+- [ ] NextAuth.js v5 설치 확인 (package.json에 이미 존재)
+- [ ] `/app/api/auth/[...nextauth]/route.ts` 생성
+  - [ ] NextAuth 기본 설정 (providers, session strategy)
+  - [ ] CredentialsProvider 구성
+  - [ ] authorize 함수 구현 (이메일/비밀번호 검증, bcrypt.compare)
+  - [ ] session 설정 (strategy: "jwt", maxAge: 24시간)
+  - [ ] cookies 설정 (httpOnly: true, secure: production만)
+- [ ] 환경 변수 설정
+  - [ ] `NEXTAUTH_SECRET` 생성 및 .env.local 추가
+  - [ ] `NEXTAUTH_URL` 설정
+
+### Task 2: 로그인 API 구현 (AC: #1-3, #5)
+- [ ] NextAuth authorize 함수 내부 로직 구현
+  - [ ] 이메일로 User 조회 (`prisma.user.findUnique({ where: { email } })`)
+  - [ ] User 없으면 "Invalid credentials" 에러
+  - [ ] bcrypt.compare로 비밀번호 검증
+  - [ ] 비밀번호 틀리면 "Invalid credentials" 에러
+  - [ ] lastLoginAt 업데이트 (`prisma.user.update({ data: { lastLoginAt: new Date() } })`)
+  - [ ] User 정보 반환 (id, email, name)
+- [ ] JWT 토큰 생성 (NextAuth 자동 처리)
+- [ ] Secure HTTP-only 쿠키 설정 (NextAuth cookies 옵션)
+
+### Task 3: 로그인 UI 컴포넌트 구현 (AC: #1, #2, #6)
+- [ ] `/app/login/page.tsx` 생성
+- [ ] 로그인 폼 컴포넌트 구현
+  - [ ] 이메일 입력 필드 (type="email")
+  - [ ] 비밀번호 입력 필드 (type="password")
+  - [ ] "로그인" 버튼
+- [ ] 클라이언트 사이드 검증
+  - [ ] 이메일 형식 검증 (기본)
+  - [ ] 빈 필드 검증
+  - [ ] 에러 메시지 표시
+- [ ] NextAuth signIn 호출
+  - [ ] `signIn("credentials", { email, password, redirect: false })`
+  - [ ] 성공 시: `router.push("/dashboard")`
+  - [ ] 실패 시: "이메일 또는 비밀번호가 올바르지 않습니다" 표시
+
+### Task 4: Story 1.1 회원가입 자동 로그인 통합 (AC: Story 1.1 #5)
+- [ ] `/app/api/auth/signup/route.ts` 수정
+  - [ ] 회원가입 성공 후 NextAuth signIn 호출
+  - [ ] `await signIn("credentials", { email, password })` (server-side)
+  - [ ] 또는 클라이언트에서 signIn 호출 후 리다이렉트
+- [ ] `/app/signup/page.tsx` 수정
+  - [ ] 회원가입 성공 후 NextAuth signIn 호출
+  - [ ] 성공 시 `/dashboard`로 리다이렉트
+  - [ ] alert 제거, 자동 로그인 구현
+
+### Task 5: 통합 테스트 작성 (AC: #1-6)
+- [ ] `/tests/integration/auth/login.test.ts` 생성
+  - [ ] **Test: 올바른 이메일/비밀번호로 로그인 성공**
+  - [ ] **Test: 잘못된 비밀번호로 로그인 실패 (401)**
+  - [ ] **Test: 존재하지 않는 이메일로 로그인 실패 (401)**
+  - [ ] **Test: JWT 토큰 생성 확인**
+  - [ ] **Test: Secure HTTP-only 쿠키 설정 확인**
+  - [ ] **Test: lastLoginAt 업데이트 확인**
+
+### Task 6: E2E 테스트 작성 (AC: #6)
+- [ ] `/tests/e2e/login.spec.ts` 생성 (Playwright)
+  - [ ] **Test: 로그인 → 대시보드 리다이렉트**
+  - [ ] **Test: 회원가입 → 자동 로그인 → 대시보드**
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. ✅ **이메일/비밀번호 검증**: 등록된 이메일과 올바른 비밀번호 입력 시 로그인 성공
+2. ✅ **잘못된 인증정보 처리**: 존재하지 않는 이메일 또는 잘못된 비밀번호 입력 시 "이메일 또는 비밀번호가 올바르지 않습니다" 오류 표시
+3. ✅ **JWT 토큰 발급**: 로그인 성공 시 JWT 토큰 생성 (24시간 만료)
+4. ✅ **Secure HTTP-only 쿠키 설정**: JWT 토큰을 secure HTTP-only 쿠키로 저장
+5. ✅ **lastLoginAt 업데이트**: 로그인 성공 시 User.lastLoginAt을 현재 시간으로 업데이트
+6. ✅ **대시보드 리다이렉트**: 로그인 성공 시 `/dashboard`로 자동 리다이렉트
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>FR2: 사용자는 이메일 주소로 로그인할 수 있다</section>
+        <snippet>사용자는 등록된 이메일과 비밀번호를 입력하여 로그인할 수 있어야 한다. 로그인 성공 시 JWT 토큰이 발급되고 대시보드로 리다이렉트된다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>NFR7-10: JWT 토큰 24시간 만료, Secure 쿠키</section>
+        <snippet>JWT 토큰은 24시간 후 만료되어야 한다. 토큰은 secure HTTP-only 쿠키로 저장되어 XSS 공격을 방어해야 한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>3.1 핵심 엔티티 - User Model</section>
+        <snippet>User 모델에 lastLoginAt 필드가 있으며, 로그인 시 현재 시간으로 업데이트되어야 한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>4.1 API 엔드포인트 - NextAuth.js</section>
+        <snippet>NextAuth.js v5 Credentials Provider를 사용하여 이메일/비밀번호 인증을 구현한다. JWT 전략을 사용하며 세션은 24시간 만료된다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>6.1 보안 요구사항</section>
+        <snippet>JWT 토큰은 secure HTTP-only 쿠키로 저장하며, HTTPS 전용 통신을 사용한다. CSRF 토큰은 NextAuth.js 내장 기능을 활용한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic 1 Technical Specification</title>
+        <section>Detailed Design - NextAuth.js Configuration</section>
+        <snippet>NextAuth.js CredentialsProvider의 authorize 함수에서 이메일로 User를 조회하고, bcrypt.compare로 비밀번호를 검증한다. 검증 성공 시 lastLoginAt을 업데이트하고 User 정보를 반환한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic 1 Technical Specification</title>
+        <section>Workflows - 로그인 플로우</section>
+        <snippet>사용자 입력 → Frontend 검증 → NextAuth signIn → authorize 함수 → Prisma User.findUnique → bcrypt.compare → lastLoginAt 업데이트 → JWT 생성 → Secure 쿠키 설정 → 대시보드 리다이렉트</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>prisma/schema.prisma</path>
+        <kind>database schema</kind>
+        <symbol>User</symbol>
+        <lines>15-36</lines>
+        <reason>User 모델에 email (unique, indexed), passwordHash, lastLoginAt 필드 존재. 로그인 시 사용됨.</reason>
+      </artifact>
+      <artifact>
+        <path>lib/prisma.ts</path>
+        <kind>service</kind>
+        <symbol>prisma</symbol>
+        <lines>all</lines>
+        <reason>Prisma client singleton. NextAuth authorize 함수에서 User 조회 시 사용.</reason>
+      </artifact>
+      <artifact>
+        <path>app/api/auth/signup/route.ts</path>
+        <kind>api route</kind>
+        <symbol>POST</symbol>
+        <lines>all</lines>
+        <reason>회원가입 API. Task 4에서 자동 로그인 기능 추가를 위해 수정 필요.</reason>
+      </artifact>
+      <artifact>
+        <path>app/signup/page.tsx</path>
+        <kind>component</kind>
+        <symbol>SignupPage</symbol>
+        <lines>all</lines>
+        <reason>회원가입 UI. Task 4에서 signIn 호출 추가를 위해 수정 필요.</reason>
+      </artifact>
+      <artifact>
+        <path>__tests__/integration/auth/signup.test.ts</path>
+        <kind>test</kind>
+        <symbol>signup tests</symbol>
+        <lines>all</lines>
+        <reason>Jest 통합 테스트 패턴 참고용. login.test.ts 작성 시 동일 패턴 사용.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <ecosystem name="Node.js">
+        <package name="next-auth" version="^5.0.0-beta.30" purpose="NextAuth.js v5 인증 (Credentials Provider, JWT Strategy)" />
+        <package name="bcrypt" version="^6.0.0" purpose="비밀번호 검증 (bcrypt.compare)" />
+        <package name="@prisma/client" version="^7.0.0" purpose="Prisma ORM - User 조회 및 lastLoginAt 업데이트" />
+        <package name="next" version="^14.2.33" purpose="Next.js 프레임워크 (App Router, API Routes)" />
+        <package name="react" version="^18.3.1" purpose="React 라이브러리" />
+        <package name="jest" version="^30.2.0" dev="true" purpose="Jest 테스트 프레임워크" />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- **보안**: 비밀번호는 절대 평문으로 저장하지 않음. bcrypt.compare로 검증만 수행
+- **보안**: 에러 메시지는 일반화 ("이메일 또는 비밀번호가 올바르지 않습니다" - 이메일 존재 여부 노출 방지)
+- **보안**: JWT 토큰은 secure HTTP-only 쿠키로 저장 (XSS 방지)
+- **성능**: 로그인 API 응답 시간 < 500ms (bcrypt.compare 포함)
+- **검증**: 이메일 형식 검증은 클라이언트와 서버 양쪽에서 수행 (Defense in Depth)
+- **에러 처리**: 명확한 에러 메시지 반환 (401: 인증 실패)
+- **자동 로그인**: 회원가입 성공 시 NextAuth signIn() 호출하여 자동 로그인 처리
+- **세션 관리**: JWT 전략 사용, 24시간 만료
+- **데이터베이스**: Prisma ORM 사용, PostgreSQL 데이터베이스
+- **프레임워크**: Next.js 14 App Router, API Routes 패턴
+- **HTTPS**: Production 환경에서 HTTPS 전용, Secure 쿠키
+- **CSRF**: NextAuth.js 내장 CSRF 방어 사용
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>NextAuth authorize</name>
+      <kind>Function</kind>
+      <signature>
+async authorize(credentials) {
+  // credentials: { email: string, password: string }
+  // Returns: { id, email, name } or throws Error
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !user.passwordHash) throw new Error("Invalid credentials");
+  const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
+  if (!isValid) throw new Error("Invalid credentials");
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  return { id: user.id, email: user.email, name: user.name };
+}
+      </signature>
+      <path>app/api/auth/[...nextauth]/route.ts</path>
+    </interface>
+    <interface>
+      <name>NextAuth signIn (client)</name>
+      <kind>Client function</kind>
+      <signature>
+await signIn("credentials", { email, password, redirect: false })
+// Returns: { error?: string, status: number, ok: boolean, url?: string }
+      </signature>
+      <path>Client-side component</path>
+    </interface>
+    <interface>
+      <name>User Prisma Model</name>
+      <kind>Database model</kind>
+      <signature>
+model User {
+  id: String (cuid, primary key)
+  email: String (unique, indexed)
+  name: String? (optional)
+  passwordHash: String
+  subscriptionTier: SubscriptionTier (default: FREE_TRIAL)
+  lastLoginAt: DateTime?
+  createdAt: DateTime (default: now())
+}
+      </signature>
+      <path>prisma/schema.prisma</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+- **Testing Framework**: Jest + React Testing Library (Unit/Integration), Playwright (E2E, optional)
+- **Test Location**: `__tests__/integration/auth/` for API tests, `/tests/e2e/` for E2E tests
+- **Coverage Target**: 80%+ code coverage
+- **Test Strategy**: Unit tests for validation functions, Integration tests for NextAuth authorize, E2E tests for full login flow
+- **Database**: Use test database or mock Prisma for integration tests
+- **Assertions**: Test all acceptance criteria explicitly
+- **Pattern**: Follow existing test patterns from `__tests__/integration/auth/signup.test.ts`
+    </standards>
+    <locations>
+      <location>__tests__/integration/auth/login.test.ts</location>
+      <location>tests/e2e/login.spec.ts</location>
+    </locations>
+    <ideas>
+      <test ac="1">
+        <name>이메일/비밀번호 검증 성공 테스트</name>
+        <description>올바른 이메일/비밀번호 입력 시 NextAuth authorize 함수가 User 정보를 반환하는지 확인</description>
+      </test>
+      <test ac="2">
+        <name>잘못된 인증정보 처리 테스트</name>
+        <description>존재하지 않는 이메일 또는 잘못된 비밀번호 입력 시 "Invalid credentials" 에러를 던지는지 확인</description>
+      </test>
+      <test ac="3">
+        <name>JWT 토큰 발급 테스트</name>
+        <description>로그인 성공 시 NextAuth가 JWT 토큰을 생성하고 응답에 포함하는지 확인</description>
+      </test>
+      <test ac="4">
+        <name>Secure HTTP-only 쿠키 설정 테스트</name>
+        <description>로그인 성공 시 응답 헤더에 Set-Cookie (httpOnly=true, secure=true in production) 포함 확인</description>
+      </test>
+      <test ac="5">
+        <name>lastLoginAt 업데이트 테스트</name>
+        <description>로그인 성공 후 DB에서 User를 조회하여 lastLoginAt이 현재 시간으로 업데이트되었는지 확인 (±5초 허용)</description>
+      </test>
+      <test ac="6">
+        <name>대시보드 리다이렉트 테스트 (E2E)</name>
+        <description>로그인 폼 제출 → 로그인 성공 → /dashboard로 리다이렉트되는 전체 플로우 테스트</description>
+      </test>
+    </ideas>
+  </tests>
+</story-context>

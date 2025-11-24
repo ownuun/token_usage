@@ -1,0 +1,296 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>5</storyId>
+    <title>계정 삭제</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-5-account-deletion.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>사용자</asA>
+    <iWant>내 계정을 삭제하고</iWant>
+    <soThat>모든 데이터를 제거할 수 있다</soThat>
+    <tasks>
+      <task id="1" ac="3">
+        <title>DELETE /api/users/me 엔드포인트 구현</title>
+        <subtasks>
+          <subtask>app/api/users/me/route.ts 확장 (기존 GET, PATCH에 DELETE 추가)</subtask>
+          <subtask>DELETE 함수 export</subtask>
+          <subtask>인증 확인 (getServerSession)</subtask>
+          <subtask>prisma.user.delete({ where: { id: session.user.id } })</subtask>
+          <subtask>CASCADE 삭제 확인 (Prisma schema에서 onDelete: Cascade 설정 검증)</subtask>
+          <subtask>200 OK 응답 (성공 메시지)</subtask>
+          <subtask>에러 처리 (500 Internal Server Error)</subtask>
+        </subtasks>
+      </task>
+      <task id="2" ac="1,2">
+        <title>계정 삭제 UI 구현</title>
+        <subtasks>
+          <subtask>프로필 페이지에 "계정 삭제" 버튼 추가 (빨간색, 하단 위험 구역)</subtask>
+          <subtask>삭제 확인 다이얼로그 컴포넌트 생성 (Modal/Dialog)</subtask>
+          <subtask>"정말 삭제하시겠습니까?" 메시지 + "모든 데이터가 영구 삭제됩니다" 경고</subtask>
+          <subtask>"삭제" 버튼 (빨간색) + "취소" 버튼</subtask>
+          <subtask>useState로 모달 open/close 관리</subtask>
+          <subtask>삭제 확인 시 DELETE /api/users/me 호출</subtask>
+          <subtask>로딩 상태 표시, 성공 시 signOut() + 리다이렉트, 실패 시 에러 표시</subtask>
+        </subtasks>
+      </task>
+      <task id="3" ac="4">
+        <title>NextAuth 로그아웃 통합</title>
+        <subtasks>
+          <subtask>DELETE 성공 후 클라이언트에서 signOut() 호출</subtask>
+          <subtask>signOut 옵션: { redirect: true, callbackUrl: '/' }</subtask>
+          <subtask>세션 쿠키 제거 확인</subtask>
+        </subtasks>
+      </task>
+      <task id="4" ac="3">
+        <title>Prisma Schema CASCADE 검증</title>
+        <subtasks>
+          <subtask>prisma/schema.prisma 확인 - User 관계 모두 onDelete: Cascade 설정 확인</subtask>
+          <subtask>이미 설정되어 있음 (추가 마이그레이션 불필요)</subtask>
+        </subtasks>
+      </task>
+      <task id="5" ac="1,2,3,4">
+        <title>통합 테스트 작성</title>
+        <subtasks>
+          <subtask>__tests__/integration/users/account-deletion.test.ts 생성</subtask>
+          <subtask>DELETE /api/users/me - 인증된 사용자 계정 삭제 성공</subtask>
+          <subtask>DELETE /api/users/me - 비인증 사용자 401 에러</subtask>
+          <subtask>DELETE /api/users/me - CASCADE 삭제 확인 (관련 데이터 모두 삭제)</subtask>
+          <subtask>UI - 삭제 확인 다이얼로그 표시 및 취소 동작</subtask>
+          <subtask>UI - 삭제 확인 후 API 호출 및 로그아웃 리다이렉트</subtask>
+        </subtasks>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">
+      <description>계정 삭제 확인 다이얼로그</description>
+      <detail>사용자가 계정 삭제 버튼 클릭 시 확인 다이얼로그 표시</detail>
+    </criterion>
+    <criterion id="2">
+      <description>"정말 삭제하시겠습니까?" 메시지</description>
+      <detail>다이얼로그에 명확한 경고 메시지와 확인/취소 옵션</detail>
+    </criterion>
+    <criterion id="3">
+      <description>삭제 확인 후 모든 관련 데이터 삭제 (CASCADE)</description>
+      <detail>사용자 확인 후 User 및 연관된 모든 데이터 (ApiKey, TokenUsage, TeamMember 등) CASCADE 삭제</detail>
+    </criterion>
+    <criterion id="4">
+      <description>로그아웃 및 홈페이지로 리다이렉트</description>
+      <detail>삭제 완료 후 자동 로그아웃 및 홈페이지(/) 또는 로그인 페이지로 리다이렉트</detail>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>LifeToken Epic & Story Breakdown</title>
+        <section>Epic 1 → Story 1.5: 계정 삭제</section>
+        <snippet>계정 삭제 확인 다이얼로그. "정말 삭제하시겠습니까?" 메시지. 삭제 확인 후 모든 관련 데이터 삭제 (CASCADE). 로그아웃 및 홈페이지로 리다이렉트. Technical Notes: GDPR 준수, Prisma onDelete: Cascade.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>LifeToken 시스템 아키텍처</title>
+        <section>데이터 모델 → User Relations</section>
+        <snippet>User 모델 관계: apiKeys, tokenUsages, teamMemberships, ownedTeams, passwordResetTokens 모두 onDelete: Cascade 설정. API 설계: DELETE /api/users/me 엔드포인트. 보안: GDPR 준수, 데이터 삭제 요청 처리 (30일 이내).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-4-profile-management.md</path>
+        <title>Story 1.4: 프로필 관리</title>
+        <section>Learnings from Previous Story</section>
+        <snippet>app/api/users/me/route.ts - GET, PATCH 엔드포인트 존재 (DELETE 추가 필요). app/profile/page.tsx - 프로필 페이지 (계정 삭제 버튼 추가 위치). NextAuth.js v5 인증 패턴 (getServerSession). Jest + mock Prisma 테스트 패턴. 48 tests passing.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <file>
+        <path>app/api/users/me/route.ts</path>
+        <kind>API Route</kind>
+        <symbol>GET, PATCH</symbol>
+        <lines>1-158</lines>
+        <reason>기존 GET, PATCH 엔드포인트 존재. DELETE 함수를 추가하여 계정 삭제 기능 구현 필요. 인증 패턴 (getServerSession) 재사용.</reason>
+      </file>
+      <file>
+        <path>app/api/auth/[...nextauth]/route.ts</path>
+        <kind>API Route</kind>
+        <symbol>authOptions</symbol>
+        <lines>1-80</lines>
+        <reason>NextAuth 설정 export. DELETE API에서 getServerSession(authOptions) 사용하여 인증 확인. signOut 함수 사용.</reason>
+      </file>
+      <file>
+        <path>lib/prisma.ts</path>
+        <kind>Database Client</kind>
+        <symbol>prisma</symbol>
+        <lines>1-14</lines>
+        <reason>Prisma Client 싱글톤. DELETE API에서 prisma.user.delete() 호출에 사용.</reason>
+      </file>
+      <file>
+        <path>prisma/schema.prisma</path>
+        <kind>Database Schema</kind>
+        <symbol>User</symbol>
+        <lines>15-37</lines>
+        <reason>User 모델 정의. onDelete: Cascade 설정 확인 필요. apiKeys, tokenUsages, teamMemberships, ownedTeams, passwordResetTokens 관계에 CASCADE 설정 확인.</reason>
+      </file>
+      <file>
+        <path>app/profile/page.tsx</path>
+        <kind>UI Component</kind>
+        <symbol>ProfilePage</symbol>
+        <lines>1-42</lines>
+        <reason>프로필 페이지 (Server Component). 계정 삭제 버튼 추가 위치. 페이지 하단에 "위험 구역" 섹션 추가.</reason>
+      </file>
+      <file>
+        <path>app/profile/ProfileForm.tsx</path>
+        <kind>UI Component</kind>
+        <symbol>ProfileForm</symbol>
+        <lines>1-183</lines>
+        <reason>프로필 폼 (Client Component). 패턴 참고 - 별도 삭제 다이얼로그 컴포넌트 생성 권장. useState, API 호출, 에러 처리 패턴.</reason>
+      </file>
+      <file>
+        <path>__tests__/integration/users/profile.test.ts</path>
+        <kind>Test</kind>
+        <symbol>Integration Tests</symbol>
+        <lines>1-365</lines>
+        <reason>Jest + mock Prisma 테스트 패턴. getServerSession mock, prisma.user mock 패턴 재사용. 계정 삭제 테스트 작성 시 참고.</reason>
+      </file>
+    </code>
+
+    <dependencies>
+      <node>
+        <package name="next" version="^14.2.33" />
+        <package name="react" version="^18.3.1" />
+        <package name="react-dom" version="^18.3.1" />
+        <package name="next-auth" version="^5.0.0-beta.30" />
+        <package name="@prisma/client" version="^7.0.0" />
+        <package name="typescript" version="^5.9.3" />
+        <package name="tailwindcss" version="^4.1.17" />
+        <package name="jest" version="^30.2.0" />
+        <package name="@testing-library/react" version="^16.3.0" />
+        <package name="@testing-library/jest-dom" version="^6.9.1" />
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="authentication">
+      DELETE /api/users/me는 인증된 사용자만 접근 가능. getServerSession(authOptions) 사용하여 세션 확인. 세션 없으면 401 Unauthorized 응답.
+    </constraint>
+    <constraint type="authorization">
+      사용자는 자신의 계정만 삭제 가능. session.user.id를 사용하여 자신의 User 레코드만 삭제. 다른 사용자 삭제 방지.
+    </constraint>
+    <constraint type="data-integrity">
+      Prisma schema의 onDelete: Cascade 설정 활용. User 삭제 시 연관된 모든 데이터 (ApiKey, TokenUsage, TeamMember, PasswordResetToken 등) 자동 삭제. 데이터 정합성 유지.
+    </constraint>
+    <constraint type="gdpr-compliance">
+      GDPR 준수 - 사용자가 자신의 모든 데이터를 삭제할 권리 보장. 계정 삭제 시 모든 개인정보 즉시 영구 삭제.
+    </constraint>
+    <constraint type="user-intent-confirmation">
+      실수로 인한 계정 삭제 방지. 다이얼로그로 명확한 경고 메시지 표시. "정말 삭제하시겠습니까?" + "모든 데이터가 영구 삭제됩니다" 경고. 확인/취소 옵션 제공.
+    </constraint>
+    <constraint type="api-pattern">
+      NextResponse.json({ error: '...' }, { status: 400 }) 에러 응답 형식 유지. 성공 시 200 OK + 성공 메시지 반환. 일관된 API 응답 형식.
+    </constraint>
+    <constraint type="ui-pattern">
+      React Client Component로 삭제 다이얼로그 구현. useState로 모달 상태 관리. Tailwind CSS 스타일링 (빨간색으로 위험성 표시). 로딩 상태, 성공/실패 처리.
+    </constraint>
+    <constraint type="session-management">
+      계정 삭제 성공 후 즉시 signOut() 호출. NextAuth.js signOut({ redirect: true, callbackUrl: '/' }). 세션 쿠키 제거 및 홈페이지 리다이렉트.
+    </constraint>
+    <constraint type="testing">
+      Jest + mock Prisma. CASCADE 삭제 검증 (관련 데이터 모두 삭제 확인). __tests__/integration/users/ 디렉토리에 account-deletion.test.ts 생성. 각 AC별 개별 테스트 작성.
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>DELETE /api/users/me</name>
+      <kind>REST Endpoint</kind>
+      <signature>
+        Request: DELETE /api/users/me
+        Headers: Cookie (NextAuth session)
+        Response: { message: "Account deleted successfully" } | { error: "..." }
+      </signature>
+      <path>app/api/users/me/route.ts</path>
+    </interface>
+    <interface>
+      <name>getServerSession</name>
+      <kind>Function</kind>
+      <signature>
+        async function getServerSession(authOptions): Promise&lt;Session | null&gt;
+        Returns session with user: { id, email, name }
+      </signature>
+      <path>next-auth (library)</path>
+    </interface>
+    <interface>
+      <name>prisma.user.delete</name>
+      <kind>Database Mutation</kind>
+      <signature>
+        prisma.user.delete({ where: { id: string } })
+        CASCADE deletes all related records (ApiKey, TokenUsage, TeamMember, PasswordResetToken)
+        Returns deleted User
+      </signature>
+      <path>lib/prisma.ts</path>
+    </interface>
+    <interface>
+      <name>signOut (NextAuth)</name>
+      <kind>Function</kind>
+      <signature>
+        signOut(options?: { redirect?: boolean, callbackUrl?: string })
+        Clears session cookie and optionally redirects
+      </signature>
+      <path>next-auth/react (library)</path>
+    </interface>
+    <interface>
+      <name>DeleteAccountDialog Component</name>
+      <kind>React Client Component</kind>
+      <signature>
+        Component with useState for modal open/close
+        Props: { onConfirm: () => void, onCancel: () => void }
+        Displays warning message and confirmation buttons
+      </signature>
+      <path>app/profile/DeleteAccountDialog.tsx (to be created)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Jest 테스트 프레임워크 사용. Prisma Client mock (@jest/mock 또는 jest.mock). getServerSession mock으로 인증 시뮬레이션. 각 AC당 최소 1개 테스트 작성. CASCADE 삭제 검증: 삭제 전 관련 데이터 생성, 삭제 후 관련 데이터가 모두 삭제되었는지 확인 (findMany 결과 빈 배열). 테스트 파일 위치: __tests__/integration/users/account-deletion.test.ts. 기존 테스트 패턴 (__tests__/integration/users/profile.test.ts) 참고하여 일관성 유지.
+    </standards>
+    <locations>
+      __tests__/integration/users/*.test.ts
+      __tests__/unit/**/*.test.ts
+      __tests__/e2e/*.spec.ts (optional)
+    </locations>
+    <ideas>
+      <test ac="3">
+        <name>DELETE /api/users/me - 인증된 사용자 계정 삭제 성공</name>
+        <approach>Mock getServerSession to return valid session. Mock prisma.user.delete to succeed. Expect 200 OK with success message.</approach>
+      </test>
+      <test ac="3">
+        <name>DELETE /api/users/me - 비인증 사용자 401 에러</name>
+        <approach>Mock getServerSession to return null. Expect 401 Unauthorized response.</approach>
+      </test>
+      <test ac="3">
+        <name>DELETE /api/users/me - CASCADE 삭제 확인</name>
+        <approach>Create mock User with related ApiKey, TokenUsage records. Call delete. Mock prisma.apiKey.findMany, prisma.tokenUsage.findMany to return empty arrays. Verify CASCADE deletion.</approach>
+      </test>
+      <test ac="1,2">
+        <name>UI - 삭제 확인 다이얼로그 표시 및 취소 동작</name>
+        <approach>React Testing Library로 ProfilePage 렌더링. "계정 삭제" 버튼 클릭. 다이얼로그 표시 확인. "취소" 버튼 클릭. 다이얼로그 닫힘 확인. API 호출되지 않음 확인.</approach>
+      </test>
+      <test ac="4">
+        <name>UI - 삭제 확인 후 API 호출 및 로그아웃 리다이렉트</name>
+        <approach>다이얼로그에서 "삭제" 클릭. DELETE API 호출 verify. signOut 호출 verify. 리다이렉트 확인.</approach>
+      </test>
+      <test ac="3">
+        <name>DELETE /api/users/me - 500 에러 처리</name>
+        <approach>Mock prisma.user.delete to throw error. Expect 500 Internal Server Error with error message.</approach>
+      </test>
+    </ideas>
+  </tests>
+</story-context>

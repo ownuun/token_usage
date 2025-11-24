@@ -1,0 +1,240 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>1</storyId>
+    <title>이메일 회원가입</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-1-email-signup.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>신규 사용자</asA>
+    <iWant>이메일과 비밀번호로 계정을 생성하고</iWant>
+    <soThat>LifeToken을 사용할 수 있다</soThat>
+    <tasks>
+### Task 1: Prisma User 모델 및 마이그레이션 생성 (AC: #1-6)
+- [ ] `prisma/schema.prisma`에 User 모델 정의
+  - [ ] 필드: id (cuid), email (unique), name (optional), passwordHash, profession (optional)
+  - [ ] 필드: subscriptionTier (default: FREE_TRIAL), trialEndsAt, createdAt, lastLoginAt
+  - [ ] 인덱스: email
+- [ ] `npx prisma migrate dev --name add-user-model` 실행
+- [ ] Prisma Client 생성 확인 (`npx prisma generate`)
+
+### Task 2: 회원가입 API 엔드포인트 구현 (AC: #1-6)
+- [ ] `/app/api/auth/signup/route.ts` 생성
+  - [ ] POST 핸들러 구현
+  - [ ] Request body 파싱: `{ email, password, name? }`
+  - [ ] 이메일 형식 검증 (정규식: `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`)
+  - [ ] 비밀번호 강도 검증 (최소 8자, 영문 `/[A-Za-z]/`, 숫자 `/\d/`)
+  - [ ] 중복 이메일 체크 (`prisma.user.findUnique({ where: { email } })`)
+  - [ ] bcrypt 해싱: `await bcrypt.hash(password, 12)`
+  - [ ] User 생성: `prisma.user.create({ data: { email, name, passwordHash, subscriptionTier: "FREE_TRIAL", trialEndsAt: new Date(Date.now() + 24*60*60*1000) } })`
+  - [ ] Response 반환: `{ user: { id, email, name, subscriptionTier, trialEndsAt } }`
+- [ ] 에러 핸들링
+  - [ ] 400: "Invalid email format"
+  - [ ] 400: "Password must be at least 8 characters with letters and numbers"
+  - [ ] 409: "Email already exists"
+
+### Task 3: 회원가입 UI 컴포넌트 구현 (AC: #1-3, #5)
+- [ ] `/app/signup/page.tsx` 생성 (회원가입 페이지)
+- [ ] 회원가입 폼 컴포넌트 구현
+  - [ ] 이메일 입력 필드 (type="email")
+  - [ ] 비밀번호 입력 필드 (type="password")
+  - [ ] 이름 입력 필드 (선택적)
+  - [ ] "회원가입" 버튼
+- [ ] 클라이언트 사이드 검증
+  - [ ] 이메일 형식 검증 (실시간 피드백)
+  - [ ] 비밀번호 강도 검증 (최소 8자, 영문+숫자)
+  - [ ] 에러 메시지 표시
+- [ ] API 호출 및 자동 로그인
+  - [ ] `POST /api/auth/signup` 호출
+  - [ ] 성공 시: NextAuth `signIn()` 호출하여 자동 로그인
+  - [ ] 성공 시: `/dashboard`로 리다이렉트
+  - [ ] 실패 시: 에러 메시지 표시
+
+### Task 4: bcrypt 및 dependencies 설치 (AC: #4)
+- [ ] `npm install bcrypt`
+- [ ] `npm install --save-dev @types/bcrypt`
+- [ ] package.json 확인
+
+### Task 5: 통합 테스트 작성 (AC: #1-6)
+- [ ] `/tests/integration/auth/signup.test.ts` 생성
+  - [ ] **Test: 유효한 이메일/비밀번호로 회원가입 성공**
+  - [ ] **Test: 중복 이메일 회원가입 실패**
+  - [ ] **Test: 잘못된 이메일 형식 실패**
+  - [ ] **Test: 짧은 비밀번호 실패**
+  - [ ] **Test: 비밀번호 bcrypt 해싱 확인**
+  - [ ] **Test: trialEndsAt 정확성 확인**
+
+### Task 6: E2E 테스트 작성 (AC: #5)
+- [ ] `/tests/e2e/signup.spec.ts` 생성 (Playwright)
+  - [ ] **Test: 회원가입 → 자동 로그인 → 대시보드 리다이렉트**
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. ✅ **이메일 형식 검증**: 사용자가 유효한 이메일 형식을 입력해야 함 (@ 포함, 유효한 도메인)
+2. ✅ **비밀번호 강도 검증**: 최소 8자, 영문+숫자 조합 필수
+3. ✅ **중복 이메일 체크**: 이미 등록된 이메일 입력 시 "이미 사용 중인 이메일입니다" 오류 표시
+4. ✅ **비밀번호 bcrypt 해싱**: 비밀번호는 bcrypt cost factor 12로 해싱되어 저장
+5. ✅ **회원가입 완료 후 자동 로그인**: 회원가입 성공 시 자동으로 로그인되어 대시보드로 리다이렉트
+6. ✅ **무료 체험 1일 자동 설정**: subscriptionTier = FREE_TRIAL, trialEndsAt = now() + 1day
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>FR1: 사용자는 이메일 주소로 계정을 생성할 수 있다</section>
+        <snippet>사용자는 이메일과 비밀번호를 입력하여 계정을 생성할 수 있어야 한다. 회원가입 시 무료 체험 1일이 자동으로 부여된다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>NFR7-10: 비밀번호 해싱, JWT, 세션</section>
+        <snippet>모든 비밀번호는 bcrypt 또는 동등한 알고리즘으로 해싱되어야 한다. 세션은 JWT 토큰으로 관리되며 24시간 후 만료되어야 한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>3.1 핵심 엔티티 - User Model</section>
+        <snippet>User 모델은 id, email (unique), passwordHash, subscriptionTier (default: FREE_TRIAL), trialEndsAt를 포함한다. Prisma ORM으로 관리되며 PostgreSQL에 저장된다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>4.1 API 엔드포인트 - POST /api/auth/signup</section>
+        <snippet>회원가입 API는 이메일과 비밀번호를 받아 검증하고, bcrypt로 해싱한 뒤 User를 생성하여 JWT 토큰을 반환한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>6.1 보안 요구사항</section>
+        <snippet>비밀번호는 bcrypt cost factor 12로 해싱되어야 하며, HTTPS 전용 통신, Secure HTTP-only 쿠키를 사용해야 한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic 1 Technical Specification</title>
+        <section>Detailed Design - POST /api/auth/signup</section>
+        <snippet>회원가입 API는 이메일 형식 검증, 비밀번호 강도 검증 (최소 8자, 영문+숫자), 중복 이메일 체크, bcrypt 해싱 (cost: 12), FREE_TRIAL 설정을 수행한다.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic 1 Technical Specification</title>
+        <section>Data Models - User Prisma Schema</section>
+        <snippet>User 모델: id (cuid), email (unique, indexed), name (optional), passwordHash, profession, subscriptionTier (default: FREE_TRIAL), trialEndsAt, createdAt, lastLoginAt</snippet>
+      </doc>
+    </docs>
+    <code></code>
+    <dependencies>
+      <ecosystem name="Node.js">
+        <package name="bcrypt" version="^5.1.0" purpose="비밀번호 해싱 (cost factor: 12)" />
+        <package name="@types/bcrypt" version="^5.0.0" dev="true" purpose="bcrypt TypeScript 타입 정의" />
+        <package name="next" version="^14.0.0" purpose="Next.js 프레임워크 (App Router)" />
+        <package name="react" version="^18.0.0" purpose="React 라이브러리" />
+        <package name="next-auth" version="^5.0.0" purpose="NextAuth.js v5 인증" />
+        <package name="@prisma/client" version="^5.0.0" purpose="Prisma ORM 클라이언트" />
+        <package name="prisma" version="^5.0.0" dev="true" purpose="Prisma CLI 및 마이그레이션" />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+- **보안**: 비밀번호는 절대 평문으로 저장하지 않음. bcrypt cost factor는 반드시 12로 설정
+- **성능**: 회원가입 API 응답 시간 < 1초 (bcrypt 해싱 포함)
+- **검증**: 이메일 형식은 정규식 `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`로 검증
+- **검증**: 비밀번호는 최소 8자, 영문 `/[A-Za-z]/`, 숫자 `/\d/` 조합 필수
+- **에러 처리**: 명확한 에러 메시지 반환 (400: 검증 실패, 409: 중복 이메일)
+- **자동 로그인**: 회원가입 성공 시 NextAuth `signIn()` 호출하여 자동 로그인 처리
+- **무료 체험**: subscriptionTier = "FREE_TRIAL", trialEndsAt = now() + 24시간
+- **데이터베이스**: Prisma ORM 사용, PostgreSQL 데이터베이스
+- **프레임워크**: Next.js 14 App Router, API Routes 패턴
+- **HTTPS**: Production 환경에서 HTTPS 전용
+- **SQL Injection 방어**: Prisma Parameterized Queries 사용
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /api/auth/signup</name>
+      <kind>REST endpoint</kind>
+      <signature>
+Request: { email: string, password: string, name?: string }
+Response (200): { user: { id, email, name, subscriptionTier, trialEndsAt }, token: string }
+Errors: 400 (Invalid email/password), 409 (Email exists)
+      </signature>
+      <path>app/api/auth/signup/route.ts</path>
+    </interface>
+    <interface>
+      <name>User Prisma Model</name>
+      <kind>Database model</kind>
+      <signature>
+model User {
+  id: String (cuid, primary key)
+  email: String (unique, indexed)
+  name: String? (optional)
+  passwordHash: String
+  profession: String? (optional)
+  subscriptionTier: SubscriptionTier (default: FREE_TRIAL)
+  subscriptionStatus: String (default: "active")
+  trialEndsAt: DateTime?
+  paidAt: DateTime?
+  createdAt: DateTime (default: now())
+  lastLoginAt: DateTime?
+}
+      </signature>
+      <path>prisma/schema.prisma</path>
+    </interface>
+    <interface>
+      <name>NextAuth signIn()</name>
+      <kind>Client function</kind>
+      <signature>
+await signIn("credentials", { email, password, redirect: false })
+      </signature>
+      <path>Client-side component</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+- **Testing Framework**: Jest + React Testing Library (Unit/Integration), Playwright (E2E)
+- **Test Location**: `/tests/integration/auth/` for API tests, `/tests/e2e/` for E2E tests
+- **Coverage Target**: 80%+ code coverage
+- **Test Strategy**: Unit tests for validation functions, Integration tests for API endpoints, E2E tests for full user flow
+- **Database**: Use test database or in-memory database for integration tests
+- **Assertions**: Test all acceptance criteria explicitly
+    </standards>
+    <locations>
+      <location>tests/integration/auth/signup.test.ts</location>
+      <location>tests/e2e/signup.spec.ts</location>
+    </locations>
+    <ideas>
+      <test ac="1">
+        <name>이메일 형식 검증 테스트</name>
+        <description>유효하지 않은 이메일 형식 입력 시 400 에러 반환하는지 확인 (예: "invalid-email", "test@", "@domain.com")</description>
+      </test>
+      <test ac="2">
+        <name>비밀번호 강도 검증 테스트</name>
+        <description>짧은 비밀번호(6자), 숫자 없는 비밀번호, 영문 없는 비밀번호 입력 시 400 에러 반환하는지 확인</description>
+      </test>
+      <test ac="3">
+        <name>중복 이메일 체크 테스트</name>
+        <description>이미 등록된 이메일로 회원가입 시도 시 409 에러와 "Email already exists" 메시지 반환하는지 확인</description>
+      </test>
+      <test ac="4">
+        <name>bcrypt 해싱 테스트</name>
+        <description>회원가입 성공 후 DB에서 User 조회하여 passwordHash가 평문이 아니고, bcrypt.compare()로 검증 가능한지 확인</description>
+      </test>
+      <test ac="5">
+        <name>자동 로그인 및 리다이렉트 테스트 (E2E)</name>
+        <description>회원가입 폼 제출 → 자동 로그인 → /dashboard로 리다이렉트되는 전체 플로우 테스트</description>
+      </test>
+      <test ac="6">
+        <name>무료 체험 설정 테스트</name>
+        <description>회원가입 성공 후 User.subscriptionTier = "FREE_TRIAL", User.trialEndsAt = now() + 1day (±5초 허용) 확인</description>
+      </test>
+    </ideas>
+  </tests>
+</story-context>

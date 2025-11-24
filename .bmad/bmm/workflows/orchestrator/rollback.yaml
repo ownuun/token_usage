@@ -1,0 +1,21 @@
+# Orchestrator Rollback Workflow
+name: orchestrator-rollback
+description: "이전 단계로 롤백 - Moonshot 기능"
+author: "ownuun"
+
+# Configuration
+config_source: "{project-root}/.bmad/bmm/config.yaml"
+output_folder: "{config_source}:output_folder"
+user_name: "{config_source}:user_name"
+communication_language: "{config_source}:communication_language"
+
+# Paths
+installed_path: "{project-root}/.bmad/bmm/workflows/orchestrator"
+workflow_status_file: "{config_source}:sprint_status_file"
+backup_folder: "{output_folder}/.bmm-backups"
+
+# Output configuration
+template: false
+instructions: "{installed_path}/rollback-instructions.md"
+
+standalone: true

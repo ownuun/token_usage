@@ -1,0 +1,232 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>2</storyId>
+    <title>체험 종료 후 접근 제한</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-2-trial-expiration-access-restriction.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>시스템</asA>
+    <iWant>1일 체험 종료 후 데이터 접근을 제한하고</iWant>
+    <soThat>사용자가 결제하도록 유도할 수 있다</soThat>
+    <tasks>
+### Task 1: Next.js Middleware에서 체험 종료 체크 로직 구현 (AC: #1, #3)
+- middleware.ts 생성 (프로젝트 루트)
+- matcher 설정: /dashboard/:path* 경로에만 적용
+- getServerSession으로 인증 사용자 확인
+- Prisma로 user의 subscriptionTier, trialEndsAt, subscriptionStatus 조회
+- subscriptionTier === 'FREE_TRIAL' && trialEndsAt < now() 조건 체크
+- 체험 종료 시 /subscription/expired 페이지로 redirect
+- LIFETIME tier 사용자는 통과 허용
+
+### Task 2: 체험 종료 안내 페이지 생성 (AC: #2)
+- app/subscription/expired/page.tsx 생성
+- "체험 기간이 종료되었습니다" 메시지
+- 결제 안내 문구: "$1 평생 접근 결제하기"
+- Stripe 결제 페이지로 이동 버튼 (Story 2.3에서 구현 예정)
+- 로그아웃 버튼 제공
+- Tailwind CSS로 스타일링
+
+### Task 3: 데이터 보관 확인 (AC: #3)
+- Middleware는 접근만 제한, 데이터 삭제 없음
+- Prisma User, TokenUsage, ApiKey 등 관계 데이터 CASCADE 삭제 없음
+- 결제 후 기존 데이터 그대로 조회 가능 확인
+
+### Task 4: 결제 완료 시 접근 복구 확인 (AC: #4)
+- subscriptionTier가 FREE_TRIAL에서 LIFETIME으로 변경되면 middleware 통과
+- Story 2.3 (Stripe 결제) 완료 후 검증 필요
+- 현재 story에서는 조건 로직만 구현 (결제 로직은 Story 2.3)
+
+### Task 5: 통합 테스트 작성 (AC: #1-4)
+- __tests__/integration/subscription/trial-expiration.test.ts 생성
+- Test: Middleware - 체험 종료 시 /subscription/expired로 리다이렉트
+- Test: Middleware - 체험 기간 내 사용자는 대시보드 접근 허용
+- Test: Middleware - LIFETIME tier 사용자는 항상 접근 허용
+- Test: Expired Page - "체험 기간이 종료되었습니다" 메시지 표시
+- Test: Data Preservation - 체험 종료 후에도 데이터 보관 확인
+
+### Task 6: E2E 테스트 작성 (AC: #1, #2) - Optional
+- __tests__/e2e/trial-expiration.spec.ts 생성 (Playwright)
+- Test: 체험 종료 사용자 로그인 → 대시보드 접근 → expired 페이지로 리다이렉트
+- Test: expired 페이지에서 결제 버튼 확인
+- Note: Playwright 설정 후 구현 예정
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. **체험 종료 후 대시보드 접근 제한**: 체험 종료 후 대시보드 접근 시 결제 화면으로 리다이렉트
+2. **체험 종료 메시지 표시**: "체험 기간이 종료되었습니다" 메시지 표시
+3. **데이터 보관**: 데이터는 보관되지만 조회 불가
+4. **결제 후 즉시 복구**: 결제 완료 시 즉시 접근 복구
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: 구독 및 결제</title>
+        <section>Story 2.2: 체험 종료 후 접근 제한</section>
+        <snippet>시스템이 1일 체험 종료 후 데이터 접근을 제한하여 사용자가 결제하도록 유도. Middleware에서 subscriptionStatus 체크, trialEndsAt < now() 조건으로 /subscription/expired로 리다이렉트.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>데이터 모델 - User 모델</section>
+        <snippet>User 모델에 subscriptionTier (SubscriptionTier enum, default: FREE_TRIAL), trialEndsAt (DateTime?), subscriptionStatus (String, default: "active") 필드 정의. SubscriptionTier enum: FREE_TRIAL, LIFETIME, PREMIUM, ENTERPRISE.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>API 설계 - 인증 및 권한</section>
+        <snippet>NextAuth.js Credentials Provider, JWT 토큰 (24시간 만료), Secure HTTP-only 쿠키. getServerSession(authOptions)로 인증 체크 패턴 사용.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/2-1-free-trial-start.md</path>
+        <title>Previous Story 2.1</title>
+        <section>Senior Developer Review - Low Priority Observations</section>
+        <snippet>Story 2.1에서 클라이언트 사이드 타이머만 구현. Review 권고사항: "Story 2.2 will implement server-side expiry enforcement via middleware". 이번 story에서 실제 접근 제한 구현 필요.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>app/api/auth/[...nextauth]/route.ts</path>
+        <kind>Auth Config</kind>
+        <symbol>authOptions</symbol>
+        <lines>6-91</lines>
+        <reason>NextAuth.js 설정 및 authOptions export. Middleware에서 getServerSession(authOptions) 사용 시 필요.</reason>
+      </artifact>
+      <artifact>
+        <path>lib/prisma.ts</path>
+        <kind>Service</kind>
+        <symbol>prisma</symbol>
+        <lines>all</lines>
+        <reason>Prisma Client 싱글톤. Middleware에서 user 구독 정보 조회 시 사용.</reason>
+      </artifact>
+      <artifact>
+        <path>prisma/schema.prisma</path>
+        <kind>Database Schema</kind>
+        <symbol>User model</symbol>
+        <lines>15-37</lines>
+        <reason>User 모델 정의. subscriptionTier (SubscriptionTier @default(FREE_TRIAL)), trialEndsAt (DateTime?), subscriptionStatus 필드 확인.</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/page.tsx</path>
+        <kind>Page Component</kind>
+        <symbol>DashboardPage</symbol>
+        <lines>1-62</lines>
+        <reason>대시보드 페이지. 현재 getServerSession 인증 체크 있음. Middleware 추가 후에도 이중 체크로 동작.</reason>
+      </artifact>
+      <artifact>
+        <path>__tests__/integration/subscription/free-trial.test.ts</path>
+        <kind>Test</kind>
+        <symbol>Free Trial Integration Tests</symbol>
+        <lines>all</lines>
+        <reason>Story 2.1 테스트 패턴 참고. Jest mock 패턴 (Prisma, NextAuth) 재사용 가능.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>next</package>
+        <version>^14.2.33</version>
+        <note>App Router, Middleware support</note>
+      </node>
+      <node>
+        <package>next-auth</package>
+        <version>^5.0.0-beta.30</version>
+        <note>Authentication, getServerSession in middleware</note>
+      </node>
+      <node>
+        <package>@prisma/client</package>
+        <version>^7.0.0</version>
+        <note>Database ORM for user subscription queries</note>
+      </node>
+      <node>
+        <package>react</package>
+        <version>^18.3.1</version>
+        <note>UI framework for expired page</note>
+      </node>
+      <node>
+        <package>tailwindcss</package>
+        <version>^4.1.17</version>
+        <note>Utility-first CSS for expired page styling</note>
+      </node>
+      <node>
+        <package>jest</package>
+        <version>^30.2.0</version>
+        <note>Test framework for middleware tests</note>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Next.js Middleware 패턴: middleware.ts 파일은 프로젝트 루트에 위치, matcher config로 특정 경로만 적용</constraint>
+    <constraint>NextAuth.js v5 in Middleware: getServerSession()은 middleware에서 사용 가능, authOptions import 필요</constraint>
+    <constraint>서버 사이드 검증 필수: 클라이언트 조작 방지를 위해 모든 체험 종료 체크는 서버(middleware)에서 수행</constraint>
+    <constraint>Date 계산: new Date()로 서버 타임스탬프 기준, trialEndsAt과 비교하여 과거 시간인지 체크</constraint>
+    <constraint>Redirect 패턴: NextResponse.redirect(new URL('/subscription/expired', request.url)) 사용</constraint>
+    <constraint>Prisma Query 최적화: select로 필요한 필드만 조회 (subscriptionTier, trialEndsAt, subscriptionStatus)</constraint>
+    <constraint>데이터 보존: Middleware는 접근 제한만 수행, 데이터 삭제 로직 없음, Prisma cascade 설정 확인</constraint>
+    <constraint>React Server Components: expired 페이지는 Server Component, getServerSession으로 로그아웃 버튼 표시 여부 결정</constraint>
+    <constraint>Tailwind CSS: 기존 Story 2.1의 orange theme 스타일 참고 (bg-orange-100, border-orange-400, text-orange-700)</constraint>
+    <constraint>Jest 테스트: mock next-auth의 getServerSession, mock @prisma/client, 기존 free-trial.test.ts 패턴 재사용</constraint>
+    <constraint>E2E 테스트: Playwright 미설정 상태, optional로 표시하고 나중에 구현</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>getServerSession</name>
+      <kind>Function</kind>
+      <signature>async function getServerSession(authOptions): Promise&lt;Session | null&gt;
+Returns: { user: { id, email, name } } or null</signature>
+      <path>next-auth (imported from 'next-auth')</path>
+      <note>Middleware와 Server Component에서 인증 사용자 확인. authOptions를 app/api/auth/[...nextauth]/route.ts에서 import.</note>
+    </interface>
+    <interface>
+      <name>prisma.user.findUnique</name>
+      <kind>Database Query</kind>
+      <signature>prisma.user.findUnique({ where: { id }, select: { subscriptionTier, trialEndsAt, subscriptionStatus } })
+Returns: User | null</signature>
+      <path>@prisma/client</path>
+      <note>Middleware에서 user 구독 정보 조회. select로 필요한 필드만 가져오기.</note>
+    </interface>
+    <interface>
+      <name>NextResponse.redirect</name>
+      <kind>Function</kind>
+      <signature>NextResponse.redirect(url: URL)
+Returns: NextResponse</signature>
+      <path>next/server</path>
+      <note>Middleware에서 /subscription/expired로 리다이렉트. new URL('/subscription/expired', request.url) 사용.</note>
+    </interface>
+    <interface>
+      <name>Middleware Config</name>
+      <kind>Configuration</kind>
+      <signature>export const config = { matcher: ['/dashboard/:path*'] }</signature>
+      <path>middleware.ts</path>
+      <note>Middleware가 적용될 경로 패턴 지정. /dashboard 하위 모든 경로에 적용.</note>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Jest 30.2.0 테스트 프레임워크 사용. Middleware 테스트는 NextRequest/NextResponse mock 필요. Prisma와 NextAuth는 jest.mock()으로 모킹. 각 AC별 개별 테스트 작성. 통합 테스트는 __tests__/integration/ 디렉토리에 배치. 테스트 파일명: {feature}.test.ts 형식. 모든 테스트는 describe-it 구조로 작성. Mock 데이터는 beforeEach에서 초기화. 기존 68개 테스트 모두 pass 유지 (no regressions).</standards>
+    <locations>
+      <location>__tests__/integration/subscription/trial-expiration.test.ts (신규 생성 필요)</location>
+      <location>__tests__/e2e/trial-expiration.spec.ts (optional, Playwright 설정 후)</location>
+    </locations>
+    <ideas>
+      <idea ac="1">Middleware - 체험 종료 시 (trialEndsAt < now()) /subscription/expired로 리다이렉트 검증</idea>
+      <idea ac="1">Middleware - 체험 기간 내 (trialEndsAt > now()) 사용자는 대시보드 접근 허용</idea>
+      <idea ac="1">Middleware - LIFETIME tier 사용자는 trialEndsAt 무관하게 항상 접근 허용</idea>
+      <idea ac="1">Middleware - 인증되지 않은 사용자 처리 (getServerSession null 반환 시)</idea>
+      <idea ac="2">Expired Page - "체험 기간이 종료되었습니다" 메시지 렌더링 확인</idea>
+      <idea ac="2">Expired Page - 결제 안내 문구 및 버튼 표시 확인</idea>
+      <idea ac="3">Data Preservation - 체험 종료 후에도 User 데이터 존재 확인 (삭제 안 됨)</idea>
+      <idea ac="3">Data Preservation - 체험 종료 후에도 TokenUsage, ApiKey 관계 데이터 보존 확인</idea>
+      <idea ac="4">Access Recovery - subscriptionTier가 LIFETIME으로 변경되면 middleware 통과 확인</idea>
+      <idea ac="4">Access Recovery - 결제 후 대시보드 접근 가능 (리다이렉트 안 됨)</idea>
+    </ideas>
+  </tests>
+</story-context>

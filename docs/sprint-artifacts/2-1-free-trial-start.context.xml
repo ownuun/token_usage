@@ -1,0 +1,258 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>1</storyId>
+    <title>무료 체험 시작</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-1-free-trial-start.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>신규 사용자</asA>
+    <iWant>회원가입 시 자동으로 1일 무료 체험을 시작하고</iWant>
+    <soThat>결제 전에 제품을 체험할 수 있다</soThat>
+    <tasks>
+### Task 1: POST /api/auth/signup 엔드포인트에 FREE_TRIAL 로직 추가 (AC: #1, #2)
+- User 생성 시 subscriptionTier: 'FREE_TRIAL' 기본값 설정
+- User 생성 시 trialEndsAt: new Date(Date.now() + 24 * 60 * 60 * 1000) 설정
+- subscriptionStatus: 'active' 기본값 설정
+- 생성된 User 객체에 subscriptionTier, trialEndsAt 포함 확인
+- 응답에서 구독 정보 반환
+
+### Task 2: 대시보드에 "무료 체험 중" 배지 UI 구현 (AC: #3)
+- getServerSession으로 현재 사용자 정보 가져오기
+- prisma.user.findUnique로 subscriptionTier, trialEndsAt 조회
+- subscriptionTier === 'FREE_TRIAL' 조건 체크
+- "무료 체험 중" 배지 표시 (빨간색 또는 주황색 스타일)
+- 배지 위치: 대시보드 상단 또는 헤더 영역
+
+### Task 3: 남은 시간 표시 클라이언트 컴포넌트 구현 (AC: #4)
+- 'use client' 지시어, props: { trialEndsAt: Date }
+- useState로 현재 시간 관리
+- useEffect로 1분마다 업데이트 (setInterval)
+- 남은 시간 계산 (trialEndsAt - now())
+- "XX시간 XX분 남음" 형식으로 표시
+- 0시간 미만 시 "체험 기간 종료" 표시
+- Cleanup: useEffect return으로 clearInterval
+
+### Task 4: 대시보드 페이지에 TrialTimeRemaining 컴포넌트 통합 (AC: #4)
+- TrialTimeRemaining 컴포넌트 import
+- subscriptionTier === 'FREE_TRIAL' 조건에서 TrialTimeRemaining 렌더링
+- trialEndsAt prop 전달
+- Server Component에서 Date 객체를 string으로 변환 후 전달 (ISO 8601)
+- 클라이언트에서 다시 Date 객체로 파싱
+
+### Task 5: Prisma Schema 검증 (AC: #1, #2)
+- User 모델 subscriptionTier, trialEndsAt, subscriptionStatus 필드 확인
+- SubscriptionTier enum에 FREE_TRIAL 값 존재 확인
+- 이미 정의되어 있음 (architecture.md 기준) - 추가 마이그레이션 불필요
+
+### Task 6: 통합 테스트 작성 (AC: #1-4)
+- POST /api/auth/signup - subscriptionTier = FREE_TRIAL 자동 설정
+- POST /api/auth/signup - trialEndsAt = now() + 1day 설정 확인
+- POST /api/auth/signup - subscriptionStatus = "active" 기본값
+- Dashboard - 무료 체험 배지 표시 (subscriptionTier === FREE_TRIAL)
+- TrialTimeRemaining - 남은 시간 계산 및 표시 로직
+- TrialTimeRemaining - 체험 종료 시 "체험 기간 종료" 표시
+
+### Task 7: E2E 테스트 작성 (AC: #3, #4) - Optional
+- 회원가입 → 대시보드 → "무료 체험 중" 배지 확인
+- 회원가입 → 대시보드 → 남은 시간 표시 확인 (XX시간 남음)
+- Playwright 설정 후 구현 예정
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. **회원가입 시 FREE_TRIAL 설정**: 회원가입 시 subscriptionTier = FREE_TRIAL 자동 설정
+2. **체험 종료일 설정**: trialEndsAt = now() + 1day 자동 설정
+3. **대시보드 "무료 체험 중" 배지 표시**: 대시보드에 "무료 체험 중" 배지 표시
+4. **남은 시간 표시**: 남은 시간 표시 (예: "23시간 남음")
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: 구독 및 결제</title>
+        <section>Story 2.1: 무료 체험 시작</section>
+        <snippet>회원가입 시 자동으로 1일 무료 체험 시작. subscriptionTier = FREE_TRIAL, trialEndsAt = now() + 1day 설정. 대시보드에 배지 및 남은 시간 표시.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>데이터 모델 - User 모델</section>
+        <snippet>User 모델에 subscriptionTier (SubscriptionTier enum, default: FREE_TRIAL), trialEndsAt (DateTime?), subscriptionStatus (String, default: "active") 필드 정의됨.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>시스템 아키텍처</title>
+        <section>API 설계 - /api/auth/signup</section>
+        <snippet>POST /api/auth/signup 엔드포인트에서 User 생성 시 FREE_TRIAL 기본값 및 trialEndsAt 설정 명시됨.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-5-account-deletion.md</path>
+        <title>Previous Story 1-5</title>
+        <section>Learnings - Architectural Patterns</section>
+        <snippet>NextAuth.js v5 getServerSession 패턴, React Server Components + Client Components 분리, Tailwind CSS 스타일링, Jest + mock Prisma 테스트 패턴 확립됨.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>app/api/auth/signup/route.ts</path>
+        <kind>API Route</kind>
+        <symbol>POST</symbol>
+        <lines>48-67</lines>
+        <reason>이미 FREE_TRIAL 로직 구현됨 (trialEndsAt 계산, subscriptionTier 설정). AC#1, AC#2 충족.</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/page.tsx</path>
+        <kind>Page Component</kind>
+        <symbol>DashboardPage</symbol>
+        <lines>1-23</lines>
+        <reason>현재 기본 대시보드 구조만 존재. AC#3, AC#4 구현 필요 (배지 및 타이머 추가).</reason>
+      </artifact>
+      <artifact>
+        <path>prisma/schema.prisma</path>
+        <kind>Database Schema</kind>
+        <symbol>User model</symbol>
+        <lines>15-37</lines>
+        <reason>subscriptionTier (SubscriptionTier @default(FREE_TRIAL)), trialEndsAt (DateTime?), subscriptionStatus 필드 정의됨. AC#1, AC#2 스키마 확인.</reason>
+      </artifact>
+      <artifact>
+        <path>lib/prisma.ts</path>
+        <kind>Service</kind>
+        <symbol>prisma</symbol>
+        <lines>all</lines>
+        <reason>Prisma Client 싱글톤 - User 조회 및 업데이트에 사용.</reason>
+      </artifact>
+      <artifact>
+        <path>app/api/auth/[...nextauth]/route.ts</path>
+        <kind>Auth Config</kind>
+        <symbol>authOptions</symbol>
+        <lines>all</lines>
+        <reason>NextAuth 설정 및 authOptions export - getServerSession에 사용.</reason>
+      </artifact>
+      <artifact>
+        <path>__tests__/integration/auth/signup.test.ts</path>
+        <kind>Test</kind>
+        <symbol>Signup integration tests</symbol>
+        <lines>all</lines>
+        <reason>회원가입 테스트 패턴 참고 - FREE_TRIAL 설정 테스트 추가 필요.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package>next</package>
+        <version>^14.2.33</version>
+        <note>App Router, React Server Components</note>
+      </node>
+      <node>
+        <package>next-auth</package>
+        <version>^5.0.0-beta.30</version>
+        <note>Authentication, getServerSession</note>
+      </node>
+      <node>
+        <package>@prisma/client</package>
+        <version>^7.0.0</version>
+        <note>Database ORM</note>
+      </node>
+      <node>
+        <package>react</package>
+        <version>^18.3.1</version>
+        <note>UI framework, useState, useEffect hooks</note>
+      </node>
+      <node>
+        <package>bcrypt</package>
+        <version>^6.0.0</version>
+        <note>Password hashing (already used in signup)</note>
+      </node>
+      <node>
+        <package>tailwindcss</package>
+        <version>^4.1.17</version>
+        <note>Utility-first CSS for badge styling</note>
+      </node>
+      <node>
+        <package>jest</package>
+        <version>^30.2.0</version>
+        <note>Test framework</note>
+      </node>
+      <node>
+        <package>@testing-library/react</package>
+        <version>^16.3.0</version>
+        <note>React component testing</note>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>NextAuth.js v5 패턴 사용: getServerSession(authOptions)로 인증 체크</constraint>
+    <constraint>React Server Components (app/dashboard/page.tsx) + Client Components (타이머는 'use client') 분리 필수</constraint>
+    <constraint>Tailwind CSS 스타일링 - 배지는 주황색/빨간색 danger 스타일</constraint>
+    <constraint>Prisma ORM - User 조회 시 select로 필요 필드만 가져오기 (성능)</constraint>
+    <constraint>Date 계산: 서버 타임스탬프 기준 (클라이언트 시간 신뢰하지 않음)</constraint>
+    <constraint>Server Component → Client Component props 전달 시 Date는 ISO 8601 string으로 직렬화</constraint>
+    <constraint>타이머 업데이트: setInterval 1분 간격, useEffect cleanup으로 clearInterval 필수</constraint>
+    <constraint>Jest 테스트: mock Prisma, mock getServerSession 패턴 일관성 유지</constraint>
+    <constraint>테스트 커버리지 80%+ 목표, 모든 AC별 개별 테스트 작성</constraint>
+    <constraint>기존 58개 테스트 모두 pass 유지 (no regressions)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /api/auth/signup</name>
+      <kind>REST API</kind>
+      <signature>POST /api/auth/signup
+Request: { email: string, password: string, name?: string }
+Response: { user: { id, email, name, subscriptionTier, trialEndsAt } }
+Status: 200 (success), 400 (validation), 409 (duplicate), 500 (error)</signature>
+      <path>app/api/auth/signup/route.ts</path>
+      <note>이미 FREE_TRIAL 로직 구현됨 (lines 48-67). AC#1, AC#2 충족.</note>
+    </interface>
+    <interface>
+      <name>getServerSession</name>
+      <kind>Function</kind>
+      <signature>async function getServerSession(authOptions): Promise&lt;Session | null&gt;
+Returns: { user: { id, email, name } }</signature>
+      <path>next-auth (imported from 'next-auth')</path>
+      <note>Server Component에서 인증 사용자 정보 조회</note>
+    </interface>
+    <interface>
+      <name>prisma.user.findUnique</name>
+      <kind>Database Query</kind>
+      <signature>prisma.user.findUnique({ where: { id }, select: { subscriptionTier, trialEndsAt, ... } })
+Returns: User | null</signature>
+      <path>@prisma/client</path>
+      <note>Dashboard에서 구독 정보 조회 (AC#3, AC#4)</note>
+    </interface>
+    <interface>
+      <name>TrialTimeRemaining Component (신규 생성 필요)</name>
+      <kind>React Client Component</kind>
+      <signature>interface Props { trialEndsAt: string } // ISO 8601 string
+Component: 'use client'; useState, useEffect, setInterval</signature>
+      <path>app/dashboard/TrialTimeRemaining.tsx (생성 필요)</path>
+      <note>AC#4 구현: 남은 시간 계산 및 표시 ("XX시간 XX분 남음")</note>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Jest 30.2.0 테스트 프레임워크 사용. React Testing Library로 컴포넌트 테스트. Prisma와 NextAuth는 jest.mock()으로 모킹. 각 AC별 개별 테스트 작성. 통합 테스트는 __tests__/integration/ 디렉토리에 배치. 테스트 파일명: {feature}.test.ts 형식. 모든 테스트는 describe-it 구조로 작성. Mock 데이터는 beforeEach에서 초기화.</standards>
+    <locations>
+      <location>__tests__/integration/subscription/free-trial.test.ts (신규 생성 필요)</location>
+      <location>__tests__/integration/auth/signup.test.ts (FREE_TRIAL 테스트 추가 가능)</location>
+    </locations>
+    <ideas>
+      <idea ac="1">POST /api/auth/signup - subscriptionTier = FREE_TRIAL 자동 설정 검증 (이미 signup endpoint에 구현됨, 테스트 추가 필요)</idea>
+      <idea ac="2">POST /api/auth/signup - trialEndsAt = now() + 1day 설정 검증 (Date 계산 정확성 확인)</idea>
+      <idea ac="2">trialEndsAt 시간차 검증 (±5초 오차 허용범위 내 24시간 확인)</idea>
+      <idea ac="3">Dashboard - subscriptionTier === 'FREE_TRIAL' 시 "무료 체험 중" 배지 렌더링 확인</idea>
+      <idea ac="3">Dashboard - subscriptionTier === 'LIFETIME' 시 배지 표시 안 함 확인</idea>
+      <idea ac="4">TrialTimeRemaining - 남은 시간 계산 로직 테스트 (trialEndsAt - now())</idea>
+      <idea ac="4">TrialTimeRemaining - "XX시간 XX분 남음" 형식 검증</idea>
+      <idea ac="4">TrialTimeRemaining - trialEndsAt 과거 시간 시 "체험 기간 종료" 표시</idea>
+      <idea ac="4">TrialTimeRemaining - setInterval 1분마다 업데이트 확인 (jest.useFakeTimers)</idea>
+      <idea ac="4">TrialTimeRemaining - unmount 시 clearInterval 호출 확인 (메모리 누수 방지)</idea>
+    </ideas>
+  </tests>
+</story-context>
