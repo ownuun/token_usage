@@ -32,6 +32,8 @@ model User {
   teamMemberships      TeamMember[]
   ownedTeams           Team[]
   passwordResetTokens  PasswordResetToken[]
+  trackingKeys         TrackingKey[]
+  apiRequests          ApiRequest[]
 
   @@index([email])
 }
@@ -115,7 +117,9 @@ model BenchmarkStat {
 }
 
 enum Provider {
+  CLAUDE
   OPENAI
+  GEMINI
   ANTHROPIC
 }
 
@@ -150,4 +154,42 @@ enum Profession {
   DESIGNER
   PM
   OTHER
+}
+
+model TrackingKey {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String   @unique
+  nickname  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([key])
+}
+
+model ApiRequest {
+  id                String   @id @default(cuid())
+  userId            String
+  provider          Provider
+  model             String
+  encryptedPrompt   String   @db.Text
+  encryptedResponse String   @db.Text
+  promptTokens      Int
+  completionTokens  Int
+  totalTokens       Int
+  estimatedCost     Decimal  @db.Decimal(10, 6)
+  projectTag        String?
+  customTags        String[] @default([])
+  source            String   @default("sdk")
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([projectTag])
+  @@index([createdAt])
 }

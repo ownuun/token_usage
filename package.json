@@ -28,12 +28,16 @@
   },
   "homepage": "https://github.com/ownuun/ownuun_1_auto#readme",
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.70.1",
+    "@google/generative-ai": "^0.24.1",
     "@prisma/client": "^7.0.0",
     "bcrypt": "^6.0.0",
     "next": "^14.2.33",
     "next-auth": "^5.0.0-beta.30",
+    "openai": "^6.9.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "stripe": "^20.0.0"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",

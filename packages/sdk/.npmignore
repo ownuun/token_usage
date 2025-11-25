@@ -1,0 +1,8 @@
+src
+__tests__
+examples
+node_modules
+*.log
+.DS_Store
+tsconfig.json
+jest.config.js
