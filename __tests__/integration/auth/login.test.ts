@@ -244,7 +244,7 @@ describe('NextAuth Login Integration Tests', () => {
         session: undefined,
       });
 
-      expect(token).toEqual({
+      expect(token).toMatchObject({
         id: 'test-id',
         email: 'test@example.com',
         name: 'Test User',

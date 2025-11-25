@@ -11,7 +11,7 @@ const customJestConfig = {
     '^@/(.*)$': '<rootDir>/$1',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(next-auth|@auth)/)',
+    'node_modules/(?!(next-auth|@auth|jose|openid-client)/)',
   ],
   testMatch: [
     '**/__tests__/**/*.test.[jt]s?(x)',

@@ -4,21 +4,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { prisma } from '@/lib/prisma';
+import { getToken } from 'next-auth/jwt';
 
-// Mock Next Auth
-jest.mock('next-auth', () => ({
-  getServerSession: jest.fn(),
-}));
-
-// Mock Prisma
-jest.mock('@/lib/prisma', () => ({
-  prisma: {
-    user: {
-      findUnique: jest.fn(),
-    },
-  },
+// Mock NextAuth JWT
+jest.mock('next-auth/jwt', () => ({
+  getToken: jest.fn(),
 }));
 
 // Mock authOptions to avoid importing NextAuth providers
@@ -44,6 +34,8 @@ jest.mock('next/server', () => {
 // Import middleware after mocks
 import { middleware } from '@/middleware';
 
+const mockGetToken = getToken as jest.MockedFunction<typeof getToken>;
+
 describe('Trial Expiration Integration Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -54,21 +46,10 @@ describe('Trial Expiration Integration Tests', () => {
    */
   describe('Middleware - Trial Expiration Redirect (AC1)', () => {
     it('should redirect to /subscription/expired when trial has expired', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
+      mockGetToken.mockResolvedValue({
         subscriptionTier: 'FREE_TRIAL',
-        trialEndsAt: new Date(Date.now() - 1000), // 1 second ago (expired)
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+        trialEndsAt: new Date(Date.now() - 1000).toISOString(),
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -87,21 +68,10 @@ describe('Trial Expiration Integration Tests', () => {
     });
 
     it('should allow access when trial is still active', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
+      mockGetToken.mockResolvedValue({
         subscriptionTier: 'FREE_TRIAL',
-        trialEndsAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours from now
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+        trialEndsAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -115,21 +85,10 @@ describe('Trial Expiration Integration Tests', () => {
     });
 
     it('should allow access for LIFETIME tier users regardless of trialEndsAt', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
+      mockGetToken.mockResolvedValue({
         subscriptionTier: 'LIFETIME',
         trialEndsAt: null,
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -143,7 +102,7 @@ describe('Trial Expiration Integration Tests', () => {
     });
 
     it('should allow access when user is not authenticated (let Next.js handle)', async () => {
-      (getServerSession as jest.Mock).mockResolvedValue(null);
+      mockGetToken.mockResolvedValue(null);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -154,25 +113,13 @@ describe('Trial Expiration Integration Tests', () => {
 
       expect(result.type).toBe('next');
       expect(NextResponse.next).toHaveBeenCalled();
-      expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
     it('should handle PREMIUM tier users correctly', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
+      mockGetToken.mockResolvedValue({
         subscriptionTier: 'PREMIUM',
         trialEndsAt: null,
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -213,22 +160,11 @@ describe('Trial Expiration Integration Tests', () => {
    * AC3: 데이터 보관
    */
   describe('Data Preservation (AC3)', () => {
-    it('should NOT delete user data when trial expires', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
+    it('should only redirect without mutating user data when trial expires', async () => {
+      mockGetToken.mockResolvedValue({
         subscriptionTier: 'FREE_TRIAL',
-        trialEndsAt: new Date(Date.now() - 1000), // Expired
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+        trialEndsAt: new Date(Date.now() - 1000).toISOString(),
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -237,19 +173,9 @@ describe('Trial Expiration Integration Tests', () => {
 
       await middleware(mockRequest);
 
-      // Verify only findUnique was called, no delete operations
-      expect(prisma.user.findUnique).toHaveBeenCalledWith({
-        where: { id: 'test-user-id' },
-        select: {
-          subscriptionTier: true,
-          trialEndsAt: true,
-          subscriptionStatus: true,
-        },
-      });
-
-      // Verify user data was queried (not deleted)
-      expect(mockUser).toBeDefined();
-      expect(mockUser.subscriptionTier).toBe('FREE_TRIAL');
+      // Middleware only relies on token data and redirects
+      expect(mockGetToken).toHaveBeenCalled();
+      expect(NextResponse.redirect).toHaveBeenCalled();
     });
 
     it('should preserve TokenUsage and ApiKey data (verified by schema CASCADE)', () => {
@@ -277,21 +203,10 @@ describe('Trial Expiration Integration Tests', () => {
    */
   describe('Access Recovery After Payment (AC4)', () => {
     it('should allow access when subscriptionTier changes from FREE_TRIAL to LIFETIME', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
-        subscriptionTier: 'LIFETIME', // Changed from FREE_TRIAL to LIFETIME
-        trialEndsAt: new Date(Date.now() - 1000), // Old trial ended
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+      mockGetToken.mockResolvedValue({
+        subscriptionTier: 'LIFETIME',
+        trialEndsAt: new Date(Date.now() - 1000).toISOString(),
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -307,21 +222,10 @@ describe('Trial Expiration Integration Tests', () => {
     });
 
     it('should immediately restore access after payment (no redirect)', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      const mockUser = {
+      mockGetToken.mockResolvedValue({
         subscriptionTier: 'LIFETIME',
-        trialEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // Trial ended yesterday
-        subscriptionStatus: 'active',
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+        trialEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      } as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -340,18 +244,8 @@ describe('Trial Expiration Integration Tests', () => {
    * Error Handling
    */
   describe('Middleware Error Handling', () => {
-    it('should fail open (allow access) when database query fails', async () => {
-      const mockSession = {
-        user: {
-          id: 'test-user-id',
-          email: 'test@example.com',
-        },
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockRejectedValue(
-        new Error('Database connection failed')
-      );
+    it('should fail open (allow access) when token decoding fails', async () => {
+      mockGetToken.mockRejectedValue(new Error('Token decode failed'));
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -373,16 +267,8 @@ describe('Trial Expiration Integration Tests', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should handle user not found gracefully', async () => {
-      const mockSession = {
-        user: {
-          id: 'non-existent-user',
-          email: 'test@example.com',
-        },
-      };
-
-      (getServerSession as jest.Mock).mockResolvedValue(mockSession);
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+    it('should handle tokens without subscription info gracefully', async () => {
+      mockGetToken.mockResolvedValue({} as any);
 
       const mockRequest = {
         url: 'http://localhost:3000/dashboard',
@@ -391,7 +277,7 @@ describe('Trial Expiration Integration Tests', () => {
 
       const result = await middleware(mockRequest);
 
-      // Should proceed when user not found (edge case)
+      // Should proceed when subscription data is missing
       expect(result.type).toBe('next');
       expect(NextResponse.next).toHaveBeenCalled();
     });

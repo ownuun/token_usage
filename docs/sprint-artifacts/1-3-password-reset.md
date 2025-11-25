@@ -181,7 +181,7 @@ so that **다시 로그인할 수 있다**.
   - `jest.setup.js` - Request/Response 폴리필 설정 완료
 
 - **Architectural Decisions:**
-  - NextAuth.js v5 사용 중 (재설정 후 로그인 시 signIn 호출 가능)
+  - NextAuth.js v4 사용 중 (재설정 후 로그인 시 signIn 호출 가능)
   - bcrypt cost factor 12 사용 (새 비밀번호도 동일하게 해싱)
   - JWT 세션 전략 (24시간 만료)
   - Secure HTTP-only 쿠키

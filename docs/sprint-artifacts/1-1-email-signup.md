@@ -82,7 +82,7 @@ so that **LifeToken을 사용할 수 있다**.
 ### 기술 스택 및 아키텍처
 - **Framework**: Next.js 14 (App Router)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (Credentials Provider)
+- **Authentication**: NextAuth.js v4 (Credentials Provider)
 - **Password Hashing**: bcrypt (cost: 12)
 - **Validation**: Frontend (React Hook Form + Zod), Backend (Zod + custom)
 

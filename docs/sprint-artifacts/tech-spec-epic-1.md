@@ -11,7 +11,7 @@ Status: Draft
 
 Epic 1은 LifeToken 플랫폼의 기반이 되는 사용자 인증 및 계정 관리 시스템을 구현합니다. 사용자는 이메일 기반으로 안전하게 회원가입하고, 로그인하며, 프로필을 관리하고, 필요시 비밀번호를 재설정하거나 계정을 삭제할 수 있습니다.
 
-이 Epic은 PRD의 FR1-FR6을 충족하며, NextAuth.js v5를 활용한 JWT 기반 인증 시스템을 구축합니다. 모든 비밀번호는 bcrypt로 해싱되고(cost factor: 12), 세션은 24시간 만료되는 secure HTTP-only 쿠키로 관리됩니다.
+이 Epic은 PRD의 FR1-FR6을 충족하며, NextAuth.js v4를 활용한 JWT 기반 인증 시스템을 구축합니다. 모든 비밀번호는 bcrypt로 해싱되고(cost factor: 12), 세션은 24시간 만료되는 secure HTTP-only 쿠키로 관리됩니다.
 
 ## Objectives and Scope
 
@@ -36,7 +36,7 @@ Epic 1은 LifeToken 플랫폼의 기반이 되는 사용자 인증 및 계정 �
 
 **Architecture Components:**
 - **User Model (Prisma)**: id, email, name, passwordHash, profession, subscriptionTier, trialEndsAt, createdAt, lastLoginAt
-- **NextAuth.js v5**: Credentials Provider, JWT Strategy
+- **NextAuth.js v4**: Credentials Provider, JWT Strategy
 - **API Routes**: /api/auth/signup, /api/auth/signin, /api/auth/signout, /api/auth/reset-password, /api/users/me (PATCH, DELETE)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
 

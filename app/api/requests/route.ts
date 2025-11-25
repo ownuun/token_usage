@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { encryptApiKey, decryptApiKey } from '@/lib/crypto';
 
@@ -20,11 +20,22 @@ export async function GET(req: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
     const skip = (page - 1) * limit;
+    const projectTag = searchParams.get('projectTag');
+
+    // Build where clause
+    const whereClause: {
+      userId: string;
+      projectTag?: string;
+    } = { userId: session.user.id };
+
+    if (projectTag) {
+      whereClause.projectTag = projectTag;
+    }
 
     // Fetch requests with pagination
     const [requests, total] = await Promise.all([
       prisma.apiRequest.findMany({
-        where: { userId: session.user.id },
+        where: whereClause,
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
@@ -44,12 +55,12 @@ export async function GET(req: NextRequest) {
         },
       }),
       prisma.apiRequest.count({
-        where: { userId: session.user.id },
+        where: whereClause,
       }),
     ]);
 
     // Decrypt and preview prompts
-    const requestsWithPreview = requests.map((req) => {
+    const requestsWithPreview = requests.map((req: typeof requests[number]) => {
       try {
         const decryptedPrompt = decryptApiKey(req.encryptedPrompt);
         const promptPreview = decryptedPrompt.substring(0, 100);

@@ -1,9 +1,9 @@
 # LifeToken - 시스템 아키텍처
 
 **작성자:** BMad
-**날짜:** 2025-11-21
-**버전:** 1.0
-**상태:** Initial Design
+**날짜:** 2025-11-25
+**버전:** 1.1
+**상태:** Updated - Tech Stack Versions
 
 ---
 
@@ -22,10 +22,10 @@ LifeToken은 **평생 AI 토큰 사용량 추적 플랫폼**으로, 다음을 �
 ### 1.2 기술 스택 (PRD 기반)
 
 **Frontend:**
-- Next.js 14+ (App Router)
-- React 18+
-- TypeScript
-- Tailwind CSS
+- Next.js 14.2.33 (App Router)
+- React 18.3.1
+- TypeScript 5.9.3
+- Tailwind CSS 4.1.17
 
 **Backend:**
 - Next.js API Routes (서버리스 함수)
@@ -33,13 +33,16 @@ LifeToken은 **평생 AI 토큰 사용량 추적 플랫폼**으로, 다음을 �
 
 **Database:**
 - PostgreSQL (관계형 데이터)
-- Prisma ORM
+- Prisma ORM 6.19.0
 
 **Authentication:**
-- NextAuth.js v5
+- NextAuth.js v4.24.13 (Credentials Provider)
 
 **Payment:**
-- Stripe (구독 관리)
+- Stripe 20.0.0 (구독 관리)
+
+**Email:**
+- Resend (트랜잭션 이메일)
 
 **External APIs:**
 - OpenAI API
@@ -1057,6 +1060,15 @@ npx prisma migrate deploy  # Production
 
 ---
 
-**아키텍처 문서 버전:** 1.0
+**아키텍처 문서 버전:** 1.1
 **다음 리뷰:** PRD 업데이트 시 또는 주요 기술 결정 시
 **문의:** BMad
+
+---
+
+## 변경 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|------|------|----------|
+| 1.0 | 2025-11-21 | 초기 설계 |
+| 1.1 | 2025-11-25 | 기술 스택 버전 업데이트 (NextAuth v5 beta→v4 stable, Prisma 6, Tailwind 4, Stripe 20, Resend 추가) |

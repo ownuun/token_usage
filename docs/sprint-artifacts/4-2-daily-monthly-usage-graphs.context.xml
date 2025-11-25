@@ -1,0 +1,261 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.2</storyId>
+    <title>일별/월별 사용량 그래프</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-2-daily-monthly-usage-graphs.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>사용자</asA>
+    <iWant>일별 및 월별 토큰 사용량을 그래프로 보고</iWant>
+    <soThat>시간에 따른 사용 추이를 시각적으로 파악할 수 있다</soThat>
+    <tasks>
+      <task id="1" ac="1,2,3">
+        <title>API 엔드포인트 /api/tokens/usage 생성</title>
+        <subtasks>
+          <subtask id="1.1">Query parameter 처리 (range=30days|12months)</subtask>
+          <subtask id="1.2">Prisma TokenUsage.findMany() - date 범위 필터</subtask>
+          <subtask id="1.3">일별/월별 그룹화 로직 (date-fns 사용)</subtask>
+          <subtask id="1.4">응답 형식: { data: Array&lt;{ date, totalTokens, cost }&gt;, range } 반환</subtask>
+          <subtask id="1.5">인증 미들웨어 적용 (getServerSession)</subtask>
+        </subtasks>
+      </task>
+      <task id="2" ac="1,2,3,4">
+        <title>UsageChart 컴포넌트 생성</title>
+        <subtasks>
+          <subtask id="2.1">Recharts 라이브러리 설치 및 설정</subtask>
+          <subtask id="2.2">React Query로 /api/tokens/usage 데이터 페칭</subtask>
+          <subtask id="2.3">range prop 기반 Chart 전환 (LineChart/BarChart)</subtask>
+          <subtask id="2.4">XAxis (날짜), YAxis (토큰 수 - K 단위 포맷)</subtask>
+          <subtask id="2.5">Tooltip 설정 (toLocaleString, 날짜 레이블)</subtask>
+          <subtask id="2.6">Skeleton 로딩 상태</subtask>
+          <subtask id="2.7">ResponsiveContainer (높이 320px)</subtask>
+        </subtasks>
+      </task>
+      <task id="3" ac="1,2">
+        <title>Dashboard 페이지에 통합</title>
+        <subtasks>
+          <subtask id="3.1">app/dashboard/page.tsx에 UsageChart 2개 추가</subtask>
+          <subtask id="3.2">첫 번째 차트: &lt;UsageChart range="30days" /&gt;</subtask>
+          <subtask id="3.3">두 번째 차트: &lt;UsageChart range="12months" /&gt;</subtask>
+          <subtask id="3.4">Grid 레이아웃 확장 (기존 TokenStatsCard 아래 배치)</subtask>
+        </subtasks>
+      </task>
+      <task id="4">
+        <title>테스트 작성</title>
+        <subtasks>
+          <subtask id="4.1">API 엔드포인트 단위 테스트 (인증, 날짜 범위, 그룹화 로직)</subtask>
+          <subtask id="4.2">컴포넌트 렌더링 테스트 (차트 전환, 툴팁, 데이터 표시)</subtask>
+        </subtasks>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">일별 사용량 라인 차트 (최근 30일)</criterion>
+    <criterion id="2">월별 사용량 바 차트 (최근 12개월)</criterion>
+    <criterion id="3">X축: 날짜, Y축: 토큰 수</criterion>
+    <criterion id="4">호버 시 정확한 수치 툴팁</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>3.2 Story 4.2: 일별/월별 사용량 그래프</section>
+        <snippet>API 엔드포인트는 /api/tokens/usage로 range 파라미터(30days/12months)를 받아 TokenUsage 테이블에서 날짜 범위 쿼리를 수행하고, date-fns로 그룹화하여 반환. UI는 Recharts를 사용하여 LineChart(일별), BarChart(월별) 표시.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/4-1-cumulative-token-usage-display.md</path>
+        <title>Story 4.1: 누적 토큰 사용량 표시</title>
+        <section>Dev Agent Record - Completion Notes</section>
+        <snippet>React Query Provider 설정 완료(5분 캐싱), Dashboard Grid 레이아웃 확립(md:grid-cols-2 lg:grid-cols-3), API 인증 패턴 재사용, Jest 테스트 설정 완료. @tanstack/react-query v5.90.10 설치됨.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>3.1 핵심 엔티티 - TokenUsage Model</section>
+        <snippet>TokenUsage 테이블은 일별 집계 테이블로 date 필드는 DateTime @db.Date 타입. @@index([userId, date])로 빠른 범위 쿼리 지원. totalTokens와 estimatedCost 집계 저장.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <artifact>
+        <path>app/api/tokens/stats/route.ts</path>
+        <kind>API Route (reference pattern)</kind>
+        <symbol>GET</symbol>
+        <lines>11-60</lines>
+        <reason>Story 4.1에서 생성된 API 패턴 참고 - getServerSession 인증, prisma.tokenUsage 쿼리, try-catch 에러 처리, NextResponse.json 응답 형식</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/TokenStatsCard.tsx</path>
+        <kind>Client Component (reference pattern)</kind>
+        <symbol>TokenStatsCard</symbol>
+        <lines>20-48</lines>
+        <reason>useQuery 패턴, staleTime 5분 캐싱, Skeleton 로딩 상태, bg-white rounded-lg shadow p-6 카드 스타일</reason>
+      </artifact>
+      <artifact>
+        <path>app/providers/QueryProvider.tsx</path>
+        <kind>Provider Component (reuse)</kind>
+        <symbol>QueryProvider</symbol>
+        <lines>1-33</lines>
+        <reason>Story 4.1에서 생성된 React Query Provider - 이미 app/layout.tsx에 통합됨. staleTime 5분 설정 포함. 재사용 가능.</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/page.tsx</path>
+        <kind>Page Component (modify)</kind>
+        <symbol>DashboardPage</symbol>
+        <lines>33-77</lines>
+        <reason>Grid 레이아웃 (grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6) 확립됨. 새 차트 컴포넌트 추가할 위치</reason>
+      </artifact>
+      <artifact>
+        <path>prisma/schema.prisma</path>
+        <kind>Data Model</kind>
+        <symbol>TokenUsage</symbol>
+        <lines>59-76</lines>
+        <reason>일별 집계 테이블 - date(DateTime @db.Date), totalTokens(BigInt), estimatedCost(Decimal). @@index([userId, date])로 범위 쿼리 최적화</reason>
+      </artifact>
+      <artifact>
+        <path>lib/auth.ts</path>
+        <kind>Library (reuse)</kind>
+        <symbol>authOptions</symbol>
+        <reason>NextAuth 설정 - getServerSession(authOptions)에서 사용. Story 4.1에서 검증됨</reason>
+      </artifact>
+      <artifact>
+        <path>lib/prisma.ts</path>
+        <kind>Library (reuse)</kind>
+        <symbol>prisma</symbol>
+        <reason>Prisma Client 인스턴스 - prisma.tokenUsage.findMany() 쿼리에서 사용</reason>
+      </artifact>
+      <artifact>
+        <path>jest.config.js</path>
+        <kind>Test Configuration (reuse)</kind>
+        <symbol>jestConfig</symbol>
+        <lines>1-30</lines>
+        <reason>Story 4.1에서 설정된 Jest 환경 - next-auth, jose, openid-client transformIgnorePatterns 포함. Response.json polyfill 적용됨</reason>
+      </artifact>
+    </code>
+
+    <dependencies>
+      <node>
+        <existing>
+          <package name="@tanstack/react-query" version="^5.90.10" />
+          <package name="next" version="^14.2.33" />
+          <package name="react" version="^18.3.1" />
+          <package name="next-auth" version="^4.24.13" />
+          <package name="@prisma/client" version="^6.19.0" />
+          <package name="tailwindcss" version="^4.1.17" />
+          <package name="jest" version="^30.2.0" />
+          <package name="@testing-library/react" version="^16.3.0" />
+          <package name="@testing-library/jest-dom" version="^6.9.1" />
+        </existing>
+        <required>
+          <package name="recharts" reason="그래프 차트 라이브러리 - LineChart, BarChart, XAxis, YAxis, Tooltip, ResponsiveContainer 제공" />
+          <package name="date-fns" reason="날짜 연산 및 포맷 - subDays, subMonths, format 함수" />
+        </required>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="data">TokenUsage 테이블 사용 (일별 집계) - ApiRequest는 상세 기록용으로 집계에 사용 금지</constraint>
+    <constraint type="authentication">모든 API는 getServerSession(authOptions) 인증 필수</constraint>
+    <constraint type="query">Prisma findMany with date range - where: { userId, date: { gte, lte } }, orderBy: { date: 'asc' }</constraint>
+    <constraint type="grouping">일별(30days): format(date, 'yyyy-MM-dd'), 월별(12months): format(date, 'yyyy-MM')</constraint>
+    <constraint type="aggregation">reduce()로 날짜별 totalTokens 및 cost 합산</constraint>
+    <constraint type="chart">Recharts - LineChart(일별), BarChart(월별) 사용. ResponsiveContainer로 반응형 지원</constraint>
+    <constraint type="styling">Tailwind CSS - bg-white rounded-lg shadow p-6 카드 스타일 재사용</constraint>
+    <constraint type="caching">React Query staleTime: 5분 (300000ms) - API 호출 최소화</constraint>
+    <constraint type="testing">Jest + @testing-library/react - API route 및 component 단위 테스트 필수</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>GET /api/tokens/usage</name>
+      <kind>REST API Endpoint</kind>
+      <signature>GET /api/tokens/usage?range=30days|12months</signature>
+      <path>app/api/tokens/usage/route.ts (생성 예정)</path>
+      <details>
+        Query Params: range (optional, default: '30days')
+        Response: { data: Array&lt;{ date: string, totalTokens: number, cost: number }&gt;, range: string }
+        Auth: NextAuth session required
+        Error: 401 Unauthorized, 500 Internal Server Error
+      </details>
+    </interface>
+    <interface>
+      <name>TokenUsage Prisma Model</name>
+      <kind>Database Model</kind>
+      <signature>findMany({ where: { userId, date: { gte, lte } }, orderBy: { date: 'asc' } })</signature>
+      <path>prisma/schema.prisma</path>
+      <details>
+        Fields: id, userId, provider, model, date, inputTokens, outputTokens, totalTokens, estimatedCost
+        Index: @@index([userId, date]) - 범위 쿼리 최적화
+        Unique: @@unique([userId, provider, model, date])
+      </details>
+    </interface>
+    <interface>
+      <name>UsageChart Component</name>
+      <kind>React Component</kind>
+      <signature>function UsageChart({ range }: { range: '30days' | '12months' })</signature>
+      <path>app/dashboard/UsageChart.tsx (생성 예정)</path>
+      <details>
+        Props: range ('30days' | '12months')
+        Returns: JSX with Recharts LineChart or BarChart
+        Hooks: useQuery(['tokenUsage', range])
+        Loading: Skeleton with animate-pulse
+      </details>
+    </interface>
+    <interface>
+      <name>date-fns Functions</name>
+      <kind>Library Functions</kind>
+      <signature>subDays(date, 30), subMonths(date, 12), format(date, pattern)</signature>
+      <path>node_modules/date-fns</path>
+      <details>
+        subDays: 날짜에서 N일 빼기
+        subMonths: 날짜에서 N개월 빼기
+        format: 날짜를 문자열로 포맷 ('yyyy-MM-dd', 'yyyy-MM')
+      </details>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Jest 30.2.0 + @testing-library/react 16.3.0 사용. API routes는 handler 함수 직접 테스트 (NextRequest mock). Components는 renderWithQueryClient helper로 React Query context 제공. 모든 외부 의존성(fetch, getServerSession) mock 필수.
+    </standards>
+    <locations>
+      <location>app/api/tokens/usage/route.test.ts - API route 테스트</location>
+      <location>app/dashboard/UsageChart.test.tsx - Component 테스트</location>
+    </locations>
+    <ideas>
+      <idea ac="1,2,3">
+        <title>API - Date Range Filtering</title>
+        <description>30days 범위로 호출 시 startDate가 30일 전, endDate가 현재. 12months 범위로 호출 시 startDate가 12개월 전. Prisma findMany where 조건 검증.</description>
+      </idea>
+      <idea ac="1,2,3">
+        <title>API - Date Grouping Logic</title>
+        <description>30days: 'yyyy-MM-dd' 포맷으로 그룹화, 12months: 'yyyy-MM' 포맷으로 그룹화. reduce()로 totalTokens 합산 검증.</description>
+      </idea>
+      <idea ac="1,2">
+        <title>Component - Chart Type Switching</title>
+        <description>range='30days' → LineChart 렌더링, range='12months' → BarChart 렌더링. Component type 검증.</description>
+      </idea>
+      <idea ac="3,4">
+        <title>Component - Tooltip Formatting</title>
+        <description>Tooltip formatter가 toLocaleString() 사용. Y축 tickFormatter가 K 단위 포맷 (예: 50000 → '50K').</description>
+      </idea>
+      <idea ac="ALL">
+        <title>Component - Loading State</title>
+        <description>isLoading=true 시 Skeleton 컴포넌트 렌더링 (animate-pulse 클래스 포함).</description>
+      </idea>
+      <idea ac="ALL">
+        <title>API - Authentication</title>
+        <description>getServerSession null 반환 시 401 Unauthorized 응답. Story 4.1 패턴 재사용.</description>
+      </idea>
+    </ideas>
+  </tests>
+</story-context>

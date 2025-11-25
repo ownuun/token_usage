@@ -74,7 +74,7 @@ so that **모든 데이터를 제거할 수 있다**.
 
 - **Framework**: Next.js 14 (App Router)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (JWT 세션)
+- **Authentication**: NextAuth.js v4 (JWT 세션)
 - **UI Components**: Tailwind CSS, React useState
 - **Dialog/Modal**: Native confirm 또는 Headless UI Dialog (선택)
 
@@ -137,7 +137,7 @@ so that **모든 데이터를 제거할 수 있다**.
   - `prisma/schema.prisma` - Profession Enum added (CASCADE 설정은 이미 존재)
 
 - **Architectural Decisions:**
-  - NextAuth.js v5 사용 중 (`getServerSession` 인증 체크) - **DELETE도 동일 패턴 적용**
+  - NextAuth.js v4 사용 중 (`getServerSession` 인증 체크) - **DELETE도 동일 패턴 적용**
   - JWT 세션 전략 (24시간 만료)
   - Prisma ORM Parameterized Queries (SQL Injection 방어)
   - React Server Components + Client Components 분리 - **삭제 다이얼로그는 Client Component**
@@ -428,7 +428,7 @@ No regressions detected (58/58 total tests passing). **Ready for production depl
 - **Testing**: Comprehensive test coverage using established Jest + mock Prisma patterns
 
 **References:**
-- [NextAuth.js v5 Documentation](https://next-auth.js.org/) - Authentication patterns
+- [NextAuth.js v4 Documentation](https://next-auth.js.org/) - Authentication patterns
 - [Prisma CASCADE Documentation](https://www.prisma.io/docs/concepts/components/prisma-schema/relations/referential-actions#cascade) - Referential actions
 - [GDPR Right to Erasure](https://gdpr-info.eu/art-17-gdpr/) - Data deletion compliance
 - [React Hooks Best Practices](https://react.dev/reference/react) - useState usage

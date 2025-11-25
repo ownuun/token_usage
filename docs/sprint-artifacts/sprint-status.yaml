@@ -51,7 +51,7 @@ development_status:
   2-2-trial-expiration-access-restriction: done
   2-3-stripe-payment-integration: done
   2-4-payment-history-view: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: completed
 
   # Epic 3: AI 서비스 연동 및 SDK
   epic-3: backlog
@@ -64,21 +64,21 @@ development_status:
   epic-3-retrospective: optional
 
   # Epic 3A: 상세 요청 추적 (핵심 신규)
-  epic-3a: backlog
+  epic-3a: contexted
   3a-1-request-recording-api: done
   3a-2-request-timeline: done
   3a-3-request-detail-view: done
   3a-4-prompt-search: done
-  3a-5-project-grouping: backlog
-  3a-6-tag-management: backlog
-  epic-3a-retrospective: optional
+  3a-5-project-grouping: done
+  3a-6-tag-management: done
+  epic-3a-retrospective: completed
 
   # Epic 4: 개인 대시보드 & 분석
-  epic-4: backlog
-  4-1-cumulative-token-usage-display: backlog
-  4-2-daily-monthly-usage-graphs: backlog
-  4-3-service-usage-ratio-chart: backlog
-  4-4-time-range-filter: backlog
+  epic-4: contexted
+  4-1-cumulative-token-usage-display: done
+  4-2-daily-monthly-usage-graphs: done
+  4-3-service-usage-ratio-chart: done
+  4-4-time-range-filter: ready-for-dev
   4-5-estimated-cost-calculation: backlog
   4-6-data-export: backlog
   epic-4-retrospective: optional

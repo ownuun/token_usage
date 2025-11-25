@@ -1,5 +1,5 @@
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { maskApiKey, decryptApiKey } from '@/lib/crypto';
@@ -33,7 +33,7 @@ export default async function ManageApiKeysPage() {
   });
 
   // Mask the encrypted keys for display
-  const maskedKeys = apiKeys.map((key) => {
+  const maskedKeys = apiKeys.map((key: typeof apiKeys[number]) => {
     try {
       const decrypted = decryptApiKey(key.encryptedKey);
       const masked = maskApiKey(decrypted);

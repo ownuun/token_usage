@@ -14,6 +14,7 @@ jest.mock('next-auth/react', () => ({
 }));
 
 jest.mock('next-auth/providers/credentials', () => ({
+  __esModule: true,
   default: jest.fn(),
 }));
 

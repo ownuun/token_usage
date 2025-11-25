@@ -103,7 +103,7 @@ so that **평생 접근 권한을 얻을 수 있다**.
 - **Framework**: Next.js 14 (App Router, API Routes)
 - **Payment**: Stripe SDK (일회성 결제)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (getServerSession)
+- **Authentication**: NextAuth.js v4 (getServerSession)
 - **UI Components**: Tailwind CSS
 
 ### 보안 고려사항
@@ -138,7 +138,7 @@ so that **평생 접근 권한을 얻을 수 있다**.
   - Stripe 결제 플로우 구현 필요
 
 - **Architectural Patterns Established**:
-  - NextAuth.js v5 getServerSession pattern for authentication
+  - NextAuth.js v4 getServerSession pattern for authentication
   - React Server Components + Client Components separation
   - Tailwind CSS styling (orange theme for trial, green for success)
   - Jest + mock Prisma testing pattern

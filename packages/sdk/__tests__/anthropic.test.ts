@@ -8,11 +8,13 @@ import type { LifeTokenConfig } from '../src/types';
 // Mock fetch globally
 global.fetch = jest.fn();
 
+const mockAnthropicMessagesCreate = jest.fn();
+
 // Mock Anthropic SDK
 jest.mock('@anthropic-ai/sdk', () => {
   return jest.fn().mockImplementation(() => ({
     messages: {
-      create: jest.fn(),
+      create: mockAnthropicMessagesCreate,
     },
   }));
 });
@@ -22,6 +24,7 @@ describe('LifeTokenAnthropic', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAnthropicMessagesCreate.mockReset();
     mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
     mockFetch.mockResolvedValue({
       ok: true,
@@ -63,7 +66,7 @@ describe('LifeTokenAnthropic', () => {
       },
     };
 
-    (client.messages.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockAnthropicMessagesCreate.mockResolvedValue(mockResponse);
 
     const response = await client.messages.create({
       model: 'claude-3-5-sonnet-20241022',
@@ -72,7 +75,7 @@ describe('LifeTokenAnthropic', () => {
     });
 
     expect(response).toEqual(mockResponse);
-    expect(client.messages.create).toHaveBeenCalledWith({
+    expect(mockAnthropicMessagesCreate).toHaveBeenCalledWith({
       model: 'claude-3-5-sonnet-20241022',
       max_tokens: 1024,
       messages: [{ role: 'user', content: 'Hello!' }],
@@ -100,7 +103,7 @@ describe('LifeTokenAnthropic', () => {
       },
     };
 
-    (client.messages.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockAnthropicMessagesCreate.mockResolvedValue(mockResponse);
 
     await client.messages.create({
       model: 'claude-3-5-sonnet-20241022',
@@ -155,7 +158,7 @@ describe('LifeTokenAnthropic', () => {
       },
     };
 
-    (client.messages.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockAnthropicMessagesCreate.mockResolvedValue(mockResponse);
 
     // Should not throw even if tracking fails
     const response = await client.messages.create({
@@ -183,7 +186,7 @@ describe('LifeTokenAnthropic', () => {
       },
     };
 
-    (client.messages.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockAnthropicMessagesCreate.mockResolvedValue(mockResponse);
 
     await client.messages.create({
       model: 'claude-3-5-sonnet-20241022',
@@ -221,7 +224,7 @@ describe('LifeTokenAnthropic', () => {
       },
     };
 
-    (client.messages.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockAnthropicMessagesCreate.mockResolvedValue(mockResponse);
 
     await client.messages.create({
       model: 'claude-3-5-sonnet-20241022',

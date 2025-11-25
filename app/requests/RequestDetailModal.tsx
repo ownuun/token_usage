@@ -28,6 +28,10 @@ export default function RequestDetailModal({ requestId, onClose }: RequestDetail
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [editingTags, setEditingTags] = useState(false);
+  const [tagInput, setTagInput] = useState('');
+  const [availableTags, setAvailableTags] = useState<Array<{ tag: string; count: number }>>([]);
+  const [savingTags, setSavingTags] = useState(false);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -47,6 +51,70 @@ export default function RequestDetailModal({ requestId, onClose }: RequestDetail
 
     fetchDetails();
   }, [requestId]);
+
+  useEffect(() => {
+    const fetchTags = async () => {
+      try {
+        const response = await fetch('/api/requests/tags');
+        if (response.ok) {
+          const data = await response.json();
+          setAvailableTags(data.tags);
+        }
+      } catch (err) {
+        console.error('Failed to load tags:', err);
+      }
+    };
+    fetchTags();
+  }, []);
+
+  const addTag = (tag: string) => {
+    if (!request) return;
+    const trimmedTag = tag.trim();
+    if (trimmedTag && !request.customTags.includes(trimmedTag)) {
+      setRequest({
+        ...request,
+        customTags: [...request.customTags, trimmedTag],
+      });
+      setTagInput('');
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    if (!request) return;
+    setRequest({
+      ...request,
+      customTags: request.customTags.filter((tag) => tag !== tagToRemove),
+    });
+  };
+
+  const saveTags = async () => {
+    if (!request) return;
+    setSavingTags(true);
+    try {
+      const response = await fetch(`/api/requests/${requestId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customTags: request.customTags }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save tags');
+      }
+
+      setEditingTags(false);
+    } catch (err) {
+      console.error('Failed to save tags:', err);
+      setError('태그 저장에 실패했습니다');
+    } finally {
+      setSavingTags(false);
+    }
+  };
+
+  const filteredSuggestions = availableTags.filter(
+    (t) =>
+      t.tag.toLowerCase().includes(tagInput.toLowerCase()) &&
+      !request?.customTags.includes(t.tag)
+  );
 
   const copyToClipboard = async (text: string, field: string) => {
     try {
@@ -179,21 +247,96 @@ export default function RequestDetailModal({ requestId, onClose }: RequestDetail
                   </div>
                 )}
 
-                {request.customTags.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-500 mb-2">Tags</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {request.customTags.map((tag, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs"
+                <div className="col-span-2">
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="text-sm font-medium text-gray-500">Tags</h3>
+                    {!editingTags ? (
+                      <button
+                        onClick={() => setEditingTags(true)}
+                        className="text-xs text-blue-600 hover:text-blue-700"
+                      >
+                        편집
+                      </button>
+                    ) : (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setEditingTags(false);
+                            // Reload to reset changes
+                            window.location.reload();
+                          }}
+                          className="text-xs text-gray-600 hover:text-gray-700"
+                          disabled={savingTags}
                         >
-                          #{tag}
-                        </span>
-                      ))}
-                    </div>
+                          취소
+                        </button>
+                        <button
+                          onClick={saveTags}
+                          className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                          disabled={savingTags}
+                        >
+                          {savingTags ? '저장 중...' : '저장'}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
+
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {request.customTags.map((tag, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs flex items-center gap-1"
+                      >
+                        #{tag}
+                        {editingTags && (
+                          <button
+                            onClick={() => removeTag(tag)}
+                            className="text-red-600 hover:text-red-700 ml-1"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                    {request.customTags.length === 0 && !editingTags && (
+                      <span className="text-xs text-gray-400">태그 없음</span>
+                    )}
+                  </div>
+
+                  {editingTags && (
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={tagInput}
+                        onChange={(e) => setTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addTag(tagInput);
+                          }
+                        }}
+                        placeholder="태그 입력 후 Enter..."
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      {tagInput && filteredSuggestions.length > 0 && (
+                        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                          {filteredSuggestions.map((suggestion) => (
+                            <button
+                              key={suggestion.tag}
+                              onClick={() => addTag(suggestion.tag)}
+                              className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 flex justify-between items-center"
+                            >
+                              <span>#{suggestion.tag}</span>
+                              <span className="text-xs text-gray-500">
+                                {suggestion.count}회 사용
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Prompt */}

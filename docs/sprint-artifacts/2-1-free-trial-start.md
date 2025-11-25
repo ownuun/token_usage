@@ -81,7 +81,7 @@ so that **결제 전에 제품을 체험할 수 있다**.
 
 - **Framework**: Next.js 14 (App Router)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (JWT 세션)
+- **Authentication**: NextAuth.js v4 (JWT 세션)
 - **UI Components**: Tailwind CSS, React useState, useEffect
 - **Client Components**: TrialTimeRemaining (타이머 로직)
 
@@ -138,7 +138,7 @@ so that **결제 전에 제품을 체험할 수 있다**.
   - `app/profile/page.tsx` - Server Component 패턴 참고
 
 - **Architectural Decisions:**
-  - NextAuth.js v5 사용 중 (`getServerSession` 인증 체크) - **대시보드도 동일 패턴**
+  - NextAuth.js v4 사용 중 (`getServerSession` 인증 체크) - **대시보드도 동일 패턴**
   - JWT 세션 전략 (24시간 만료)
   - Prisma ORM Parameterized Queries (SQL Injection 방어)
   - React Server Components + Client Components 분리 - **타이머는 Client Component**
@@ -373,7 +373,7 @@ Time:        ~8 seconds
 
 #### Architecture Compliance ✅
 
-**NextAuth.js v5 Pattern:**
+**NextAuth.js v4 Pattern:**
 - ✅ Correctly uses `getServerSession(authOptions)` in Server Component (page.tsx:10)
 - ✅ Authentication check with redirect for unauthenticated users (page.tsx:12-14)
 - ✅ Follows established pattern from previous stories
@@ -466,7 +466,7 @@ Time:        ~8 seconds
 
 **Technology Stack:**
 - ✅ Next.js 14 App Router - verified
-- ✅ NextAuth.js v5 - verified
+- ✅ NextAuth.js v4 - verified
 - ✅ Prisma ORM - verified
 - ✅ TypeScript - verified
 - ✅ Tailwind CSS - verified

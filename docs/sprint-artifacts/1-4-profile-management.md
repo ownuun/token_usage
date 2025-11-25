@@ -82,7 +82,7 @@ so that **정확한 벤치마킹을 받을 수 있다**.
 
 - **Framework**: Next.js 14 (App Router)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (JWT 세션)
+- **Authentication**: NextAuth.js v4 (JWT 세션)
 - **State Management**: React useState, React Query (optional for optimistic updates)
 - **Validation**: Frontend (React), Backend (API Routes)
 - **UI Components**: Tailwind CSS, HTML select 또는 Headless UI Listbox
@@ -146,7 +146,7 @@ so that **정확한 벤치마킹을 받을 수 있다**.
   - `prisma/schema.prisma` - PasswordResetToken 모델 추가됨 (스키마 마이그레이션 패턴 참고)
 
 - **Architectural Decisions:**
-  - NextAuth.js v5 사용 중 (`getServerSession` 인증 체크)
+  - NextAuth.js v4 사용 중 (`getServerSession` 인증 체크)
   - JWT 세션 전략 (24시간 만료)
   - Secure HTTP-only 쿠키
   - Prisma ORM Parameterized Queries (SQL Injection 방어)
@@ -360,7 +360,7 @@ Story 1.4 (프로필 관리) has been **successfully implemented** with all 4 ac
 ### Architectural Alignment
 
 **Architecture.md Compliance:**
-- ✅ NextAuth.js v5 with getServerSession pattern (`app/api/users/me/route.ts:13, 57`)
+- ✅ NextAuth.js v4 with getServerSession pattern (`app/api/users/me/route.ts:13, 57`)
 - ✅ Prisma ORM with type safety and Enum support (`prisma/schema.prisma:146-153`)
 - ✅ API Routes pattern `/api/users/*` (`app/api/users/me/route.ts`)
 - ✅ React Server Components + Client Components separation (`app/profile/page.tsx` + `ProfileForm.tsx`)
@@ -383,7 +383,7 @@ Story 1.4 (프로필 관리) has been **successfully implemented** with all 4 ac
 **Authentication:**
 - ✅ Both GET and PATCH endpoints require authentication (`app/api/users/me/route.ts:13, 57`)
 - ✅ Returns 401 Unauthorized when session missing
-- ✅ NextAuth.js v5 JWT sessions (secure HTTP-only cookies)
+- ✅ NextAuth.js v4 JWT sessions (secure HTTP-only cookies)
 
 **Authorization:**
 - ✅ Users can only access their own profile (session.user.id used for all DB queries)

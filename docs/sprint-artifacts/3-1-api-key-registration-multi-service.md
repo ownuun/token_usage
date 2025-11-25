@@ -92,7 +92,7 @@ so that **내 토큰 사용량을 추적할 수 있다**.
 
 - **Framework**: Next.js 14 (App Router, API Routes)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (getServerSession)
+- **Authentication**: NextAuth.js v4 (getServerSession)
 - **Encryption**: Node.js crypto module (AES-256-GCM)
 - **UI Components**: Tailwind CSS
 - **Form Handling**: React useState, fetch API

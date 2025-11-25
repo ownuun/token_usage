@@ -8,13 +8,16 @@ import type { LifeTokenConfig } from '../src/types';
 // Mock fetch globally
 global.fetch = jest.fn();
 
+const mockGeminiGenerateContent = jest.fn();
+const mockGeminiGetGenerativeModel = jest.fn().mockReturnValue({
+  generateContent: mockGeminiGenerateContent,
+});
+
 // Mock Google Generative AI SDK
 jest.mock('@google/generative-ai', () => {
   return {
     GoogleGenerativeAI: jest.fn().mockImplementation(() => ({
-      getGenerativeModel: jest.fn().mockReturnValue({
-        generateContent: jest.fn(),
-      }),
+      getGenerativeModel: mockGeminiGetGenerativeModel,
     })),
   };
 });
@@ -24,6 +27,8 @@ describe('LifeTokenGemini', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGeminiGenerateContent.mockReset();
+    mockGeminiGetGenerativeModel.mockClear();
     mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
     mockFetch.mockResolvedValue({
       ok: true,
@@ -66,12 +71,12 @@ describe('LifeTokenGemini', () => {
     };
 
     const model = client.getGenerativeModel();
-    (model.generateContent as jest.Mock).mockResolvedValue(mockResponse);
+    mockGeminiGenerateContent.mockResolvedValue(mockResponse);
 
     const result = await model.generateContent('Hello!');
 
     expect(result).toEqual(mockResponse);
-    expect(model.generateContent).toHaveBeenCalledWith('Hello!');
+    expect(mockGeminiGenerateContent).toHaveBeenCalledWith('Hello!');
   });
 
   it('should send tracking data to LifeToken server', async () => {
@@ -96,7 +101,7 @@ describe('LifeTokenGemini', () => {
     };
 
     const model = client.getGenerativeModel();
-    (model.generateContent as jest.Mock).mockResolvedValue(mockResponse);
+    mockGeminiGenerateContent.mockResolvedValue(mockResponse);
 
     await model.generateContent('Hello!');
 
@@ -114,7 +119,8 @@ describe('LifeTokenGemini', () => {
       })
     );
 
-    const callArgs = mockFetch.mock.calls[0][1];
+    const lastCall = mockFetch.mock.calls[mockFetch.mock.calls.length - 1];
+    const callArgs = lastCall?.[1];
     const body = JSON.parse(callArgs?.body as string);
 
     expect(body).toMatchObject({
@@ -153,7 +159,7 @@ describe('LifeTokenGemini', () => {
     };
 
     const model = client.getGenerativeModel();
-    (model.generateContent as jest.Mock).mockResolvedValue(mockResponse);
+    mockGeminiGenerateContent.mockResolvedValue(mockResponse);
 
     // Should not throw even if tracking fails
     const result = await model.generateContent('Hello!');
@@ -183,7 +189,7 @@ describe('LifeTokenGemini', () => {
     };
 
     const model = client.getGenerativeModel();
-    (model.generateContent as jest.Mock).mockResolvedValue(mockResponse);
+    mockGeminiGenerateContent.mockResolvedValue(mockResponse);
 
     await model.generateContent({
       contents: [{ parts: [{ text: 'Hello!' }] }],
@@ -196,7 +202,8 @@ describe('LifeTokenGemini', () => {
     // Wait a bit for async tracking
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const callArgs = mockFetch.mock.calls[0][1];
+    const lastCall = mockFetch.mock.calls[mockFetch.mock.calls.length - 1];
+    const callArgs = lastCall?.[1];
     const body = JSON.parse(callArgs?.body as string);
 
     expect(body.projectTag).toBe('override-project');
@@ -225,14 +232,15 @@ describe('LifeTokenGemini', () => {
     };
 
     const model = client.getGenerativeModel();
-    (model.generateContent as jest.Mock).mockResolvedValue(mockResponse);
+    mockGeminiGenerateContent.mockResolvedValue(mockResponse);
 
     await model.generateContent('Hello!');
 
     // Wait a bit for async tracking
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const callArgs = mockFetch.mock.calls[0][1];
+    const lastCall = mockFetch.mock.calls[mockFetch.mock.calls.length - 1];
+    const callArgs = lastCall?.[1];
     const body = JSON.parse(callArgs?.body as string);
 
     // Gemini Pro costs: $0.5/1M prompt tokens, $1.5/1M completion tokens
@@ -262,14 +270,15 @@ describe('LifeTokenGemini', () => {
     };
 
     const model = client.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    (model.generateContent as jest.Mock).mockResolvedValue(mockResponse);
+    mockGeminiGenerateContent.mockResolvedValue(mockResponse);
 
     await model.generateContent('Hello!');
 
     // Wait a bit for async tracking
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const callArgs = mockFetch.mock.calls[0][1];
+    const lastCall = mockFetch.mock.calls[mockFetch.mock.calls.length - 1];
+    const callArgs = lastCall?.[1];
     const body = JSON.parse(callArgs?.body as string);
 
     expect(body.model).toBe('gemini-1.5-flash');

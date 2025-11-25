@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 
 /**
@@ -10,7 +9,6 @@ import { useRouter } from 'next/navigation';
  * Story 2.3: AC#1, AC#3 - Payment button and Stripe redirect
  */
 export default function TrialExpiredPage() {
-  const { data: session } = useSession();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -160,14 +158,6 @@ export default function TrialExpiredPage() {
           </div>
         </div>
 
-        {/* User Info (for debugging) */}
-        {process.env.NODE_ENV === 'development' && session?.user?.email && (
-          <div className="mt-4 p-4 bg-gray-100 rounded text-xs">
-            <p className="font-mono">
-              Logged in as: {session.user.email}
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );

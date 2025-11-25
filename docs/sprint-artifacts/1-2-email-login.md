@@ -19,8 +19,8 @@ so that **LifeToken 서비스를 계속 사용할 수 있다**.
 
 ## Tasks / Subtasks
 
-### Task 1: NextAuth.js v5 설정 및 Credentials Provider 구성 (AC: #1-4)
-- [ ] NextAuth.js v5 설치 확인 (package.json에 이미 존재)
+### Task 1: NextAuth.js v4 설정 및 Credentials Provider 구성 (AC: #1-4)
+- [ ] NextAuth.js v4 설치 확인 (package.json에 이미 존재)
 - [ ] `/app/api/auth/[...nextauth]/route.ts` 생성
   - [ ] NextAuth 기본 설정 (providers, session strategy)
   - [ ] CredentialsProvider 구성
@@ -87,7 +87,7 @@ so that **LifeToken 서비스를 계속 사용할 수 있다**.
 
 - **Framework**: Next.js 14 (App Router)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (Credentials Provider, JWT Strategy)
+- **Authentication**: NextAuth.js v4 (Credentials Provider, JWT Strategy)
 - **Password Verification**: bcrypt (compare)
 - **Session Management**: JWT (24시간 만료), Secure HTTP-only 쿠키
 - **Validation**: Frontend (React), Backend (NextAuth authorize)
@@ -148,7 +148,7 @@ so that **LifeToken 서비스를 계속 사용할 수 있다**.
   - Client-side + server-side validation (Defense in Depth) - 로그인도 동일 패턴 적용
 
 - **Technical Debt to Address:**
-  - ✅ **이 Story에서 해결**: NextAuth.js v5 설정 (자동 로그인 구현)
+  - ✅ **이 Story에서 해결**: NextAuth.js v4 설정 (자동 로그인 구현)
   - ✅ **이 Story에서 해결**: Story 1.1의 자동 로그인 기능 완성 (Task 4)
   - ⚠️ **Deferred**: Playwright E2E 테스트 설정 (이 Story에서 선택적)
 
@@ -223,7 +223,7 @@ Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
 - ✅ 총 테스트: 20/20 passed
 
 **주요 기술 결정:**
-- NextAuth.js v5 사용 (app router 지원)
+- NextAuth.js v4 사용 (app router 지원)
 - JWT 세션 전략 (24시간 만료)
 - Secure HTTP-only 쿠키 설정
 - bcrypt.compare로 비밀번호 검증
@@ -334,7 +334,7 @@ Story 1-2 (이메일 로그인) 구현이 완벽하게 완료되었습니다. �
 ### Architectural Alignment
 
 **Tech Spec Compliance:**
-- ✅ NextAuth.js v5 Credentials Provider - `route.ts:8-51`
+- ✅ NextAuth.js v4 Credentials Provider - `route.ts:8-51`
 - ✅ bcrypt.compare for password verification (cost 12 from Story 1.1) - `route.ts:29-32`
 - ✅ JWT session strategy (24h maxAge) - `route.ts:53-56`
 - ✅ Secure HTTP-only cookies - `route.ts:57-67`
@@ -365,7 +365,7 @@ Story 1-2 (이메일 로그인) 구현이 완벽하게 완료되었습니다. �
 
 ### Best-Practices and References
 
-**Next.js 14 + NextAuth.js v5:**
+**Next.js 14 + NextAuth.js v4:**
 - ✅ Correct usage of App Router structure (`/app/api/auth/[...nextauth]/route.ts`)
 - ✅ Proper type definitions (`types/next-auth.d.ts`)
 - ✅ JWT and Session callbacks correctly implemented
@@ -387,7 +387,7 @@ Story 1-2 (이메일 로그인) 구현이 완벽하게 완료되었습니다. �
 - ✅ Time-based assertions with tolerance
 
 **References:**
-- NextAuth.js v5 Docs: https://next-auth.js.org/
+- NextAuth.js v4 Docs: https://next-auth.js.org/
 - bcrypt Docs: https://github.com/kelektiv/node.bcrypt.js
 - Next.js App Router: https://nextjs.org/docs/app
 

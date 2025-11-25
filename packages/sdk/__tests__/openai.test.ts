@@ -8,12 +8,14 @@ import type { LifeTokenConfig } from '../src/types';
 // Mock fetch globally
 global.fetch = jest.fn();
 
+const mockOpenAIChatCompletionsCreate = jest.fn();
+
 // Mock OpenAI SDK
 jest.mock('openai', () => {
   return jest.fn().mockImplementation(() => ({
     chat: {
       completions: {
-        create: jest.fn(),
+        create: mockOpenAIChatCompletionsCreate,
       },
     },
   }));
@@ -24,6 +26,7 @@ describe('LifeTokenOpenAI', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockOpenAIChatCompletionsCreate.mockReset();
     mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
     mockFetch.mockResolvedValue({
       ok: true,
@@ -70,7 +73,7 @@ describe('LifeTokenOpenAI', () => {
     };
 
     // Mock the OpenAI response
-    (client.chat.completions.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockOpenAIChatCompletionsCreate.mockResolvedValue(mockResponse);
 
     const response = await client.chat.completions.create({
       model: 'gpt-4',
@@ -78,7 +81,7 @@ describe('LifeTokenOpenAI', () => {
     });
 
     expect(response).toEqual(mockResponse);
-    expect(client.chat.completions.create).toHaveBeenCalledWith({
+    expect(mockOpenAIChatCompletionsCreate).toHaveBeenCalledWith({
       model: 'gpt-4',
       messages: [{ role: 'user', content: 'Hello!' }],
     });
@@ -109,7 +112,7 @@ describe('LifeTokenOpenAI', () => {
       },
     };
 
-    (client.chat.completions.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockOpenAIChatCompletionsCreate.mockResolvedValue(mockResponse);
 
     await client.chat.completions.create({
       model: 'gpt-4',
@@ -172,7 +175,7 @@ describe('LifeTokenOpenAI', () => {
       },
     };
 
-    (client.chat.completions.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockOpenAIChatCompletionsCreate.mockResolvedValue(mockResponse);
 
     // Should not throw even if tracking fails
     const response = await client.chat.completions.create({
@@ -208,7 +211,7 @@ describe('LifeTokenOpenAI', () => {
       },
     };
 
-    (client.chat.completions.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockOpenAIChatCompletionsCreate.mockResolvedValue(mockResponse);
 
     await client.chat.completions.create({
       model: 'gpt-4',
@@ -254,7 +257,7 @@ describe('LifeTokenOpenAI', () => {
       },
     };
 
-    (client.chat.completions.create as jest.Mock).mockResolvedValue(mockResponse);
+    mockOpenAIChatCompletionsCreate.mockResolvedValue(mockResponse);
 
     await client.chat.completions.create({
       model: 'gpt-4',

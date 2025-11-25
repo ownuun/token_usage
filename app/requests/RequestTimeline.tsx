@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import RequestDetailModal from './RequestDetailModal';
 import RequestSearch from './RequestSearch';
 
@@ -21,6 +21,22 @@ interface Request {
   matchesResponse?: boolean;
 }
 
+interface ProjectStats {
+  projectTag: string;
+  totalRequests: number;
+  totalTokens: number;
+  totalCost: string;
+  providers: string[];
+  lastUsed: string;
+}
+
+interface TagStats {
+  tag: string;
+  count: number;
+  totalTokens: number;
+  totalCost: string;
+}
+
 interface RequestTimelineProps {
   initialRequests: Request[];
   initialTotal: number;
@@ -34,6 +50,39 @@ export default function RequestTimeline({ initialRequests, initialTotal }: Reque
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [isSearchMode, setIsSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'timeline' | 'projects' | 'tags'>('timeline');
+  const [selectedProject, setSelectedProject] = useState<string | null>(null);
+  const [projects, setProjects] = useState<ProjectStats[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [tags, setTags] = useState<TagStats[]>([]);
+
+  // Load projects data
+  useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const response = await fetch('/api/requests/by-project');
+        const data = await response.json();
+        setProjects(data.projects);
+      } catch (error) {
+        console.error('Failed to load projects:', error);
+      }
+    };
+    loadProjects();
+  }, []);
+
+  // Load tags data
+  useEffect(() => {
+    const loadTags = async () => {
+      try {
+        const response = await fetch('/api/requests/tags');
+        const data = await response.json();
+        setTags(data.tags);
+      } catch (error) {
+        console.error('Failed to load tags:', error);
+      }
+    };
+    loadTags();
+  }, []);
 
   const loadMore = async () => {
     setLoading(true);
@@ -48,6 +97,43 @@ export default function RequestTimeline({ initialRequests, initialTotal }: Reque
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleProjectClick = async (projectTag: string) => {
+    setLoading(true);
+    setSelectedProject(projectTag);
+    try {
+      const response = await fetch(`/api/requests?projectTag=${encodeURIComponent(projectTag)}`);
+      const data = await response.json();
+      setRequests(data.requests);
+      setViewMode('timeline');
+    } catch (error) {
+      console.error('Failed to load project requests:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClearProjectFilter = () => {
+    setSelectedProject(null);
+    setRequests(initialRequests);
+    setPage(1);
+  };
+
+  const handleTagClick = (tag: string) => {
+    setSelectedTag(tag);
+    // Filter requests by tag on client side
+    const filtered = initialRequests.filter((req) =>
+      req.customTags.includes(tag)
+    );
+    setRequests(filtered);
+    setViewMode('timeline');
+  };
+
+  const handleClearTagFilter = () => {
+    setSelectedTag(null);
+    setRequests(initialRequests);
+    setPage(1);
   };
 
   const handleSearch = (results: Request[], query: string) => {
@@ -140,28 +226,274 @@ export default function RequestTimeline({ initialRequests, initialTotal }: Reque
 
   return (
     <>
-      <RequestSearch
-        onSearch={handleSearch}
-        onClear={handleClearSearch}
-        isSearching={loading}
-      />
+      {/* View Mode Tabs */}
+      <div className="mb-6 border-b border-gray-200">
+        <nav className="flex gap-8">
+          <button
+            onClick={() => setViewMode('timeline')}
+            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+              viewMode === 'timeline'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            타임라인
+          </button>
+          <button
+            onClick={() => setViewMode('projects')}
+            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+              viewMode === 'projects'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            프로젝트별 ({projects.length})
+          </button>
+          <button
+            onClick={() => setViewMode('tags')}
+            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+              viewMode === 'tags'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            태그별 ({tags.length})
+          </button>
+        </nav>
+      </div>
 
-      {isSearchMode && (
-        <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="text-sm font-medium text-blue-900">
-              "{searchQuery}" 검색 결과: {requests.length}건
-            </span>
-          </div>
+      {viewMode === 'tags' ? (
+        // Tags View
+        <div className="space-y-4">
+          {tags.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-lg shadow border border-gray-200">
+              <svg
+                className="mx-auto h-12 w-12 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                />
+              </svg>
+              <h3 className="mt-2 text-sm font-medium text-gray-900">사용된 태그가 없습니다</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                요청에 커스텀 태그를 추가하여 사용 통계를 확인하세요
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      태그
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      사용 횟수
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      총 토큰
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      총 비용
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      액션
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {tags.map((tag) => (
+                    <tr key={tag.tag} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-sm font-medium">
+                          #{tag.tag}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {tag.count}회
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {tag.totalTokens.toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${parseFloat(tag.totalCost).toFixed(4)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <button
+                          onClick={() => handleTagClick(tag.tag)}
+                          className="text-blue-600 hover:text-blue-700 font-medium"
+                        >
+                          필터링
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      )}
+      ) : viewMode === 'projects' ? (
+        // Projects View
+        <div className="space-y-4">
+          {projects.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-lg shadow border border-gray-200">
+              <svg
+                className="mx-auto h-12 w-12 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                />
+              </svg>
+              <h3 className="mt-2 text-sm font-medium text-gray-900">프로젝트 태그가 없습니다</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                API 요청 시 projectTag를 설정하여 프로젝트별로 추적하세요
+              </p>
+            </div>
+          ) : (
+            projects.map((project) => (
+              <div
+                key={project.projectTag}
+                onClick={() => handleProjectClick(project.projectTag)}
+                className="bg-white rounded-lg shadow border border-gray-200 p-6 hover:shadow-md transition-shadow cursor-pointer"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-3">
+                      <h3 className="text-lg font-semibold text-gray-900">{project.projectTag}</h3>
+                      <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
+                        {project.totalRequests} 요청
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 mb-3">
+                      <div>
+                        <p className="text-xs text-gray-500 mb-1">총 토큰 수</p>
+                        <p className="text-lg font-semibold text-gray-900">
+                          {project.totalTokens.toLocaleString()}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500 mb-1">총 비용</p>
+                        <p className="text-lg font-semibold text-gray-900">
+                          ${parseFloat(project.totalCost).toFixed(4)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                      <div>
+                        <span className="font-medium">사용 프로바이더:</span>{' '}
+                        {project.providers.join(', ')}
+                      </div>
+                      <div>
+                        <span className="font-medium">마지막 사용:</span>{' '}
+                        {new Date(project.lastUsed).toLocaleDateString('ko-KR')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="ml-4 text-gray-400">
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        // Timeline View
+        <>
+          <RequestSearch
+            onSearch={handleSearch}
+            onClear={handleClearSearch}
+            isSearching={loading}
+          />
+
+          {selectedProject && (
+            <div className="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg className="w-5 h-5 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"
+                  />
+                </svg>
+                <span className="text-sm font-medium text-purple-900">
+                  프로젝트: {selectedProject}
+                </span>
+              </div>
+              <button
+                onClick={handleClearProjectFilter}
+                className="text-sm text-purple-700 hover:text-purple-900 font-medium"
+              >
+                필터 해제
+              </button>
+            </div>
+          )}
+
+          {selectedTag && (
+            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fillRule="evenodd"
+                    d="M17.707 9.293a1 1 0 010 1.414l-7 7a1 1 0 01-1.414 0l-7-7A.997.997 0 012 10V5a3 3 0 013-3h5c.256 0 .512.098.707.293l7 7zM5 6a1 1 0 100-2 1 1 0 000 2z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span className="text-sm font-medium text-green-900">
+                  태그: #{selectedTag}
+                </span>
+              </div>
+              <button
+                onClick={handleClearTagFilter}
+                className="text-sm text-green-700 hover:text-green-900 font-medium"
+              >
+                필터 해제
+              </button>
+            </div>
+          )}
+
+          {isSearchMode && (
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fillRule="evenodd"
+                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span className="text-sm font-medium text-blue-900">
+                  "{searchQuery}" 검색 결과: {requests.length}건
+                </span>
+              </div>
+            </div>
+          )}
 
       <div className="space-y-4">
         {requests.map((request) => (
@@ -231,12 +563,16 @@ export default function RequestTimeline({ initialRequests, initialTotal }: Reque
                 {request.customTags.length > 0 && (
                   <div className="mt-2 flex gap-2">
                     {request.customTags.map((tag, idx) => (
-                      <span
+                      <button
                         key={idx}
-                        className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTagClick(tag);
+                        }}
+                        className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs hover:bg-gray-200 transition-colors"
                       >
                         #{tag}
-                      </span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -263,17 +599,19 @@ export default function RequestTimeline({ initialRequests, initialTotal }: Reque
         ))}
       </div>
 
-      {/* Load More Button */}
-      {!isSearchMode && requests.length < total && (
-        <div className="mt-8 text-center">
-          <button
-            onClick={loadMore}
-            disabled={loading}
-            className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-          >
-            {loading ? '로딩 중...' : '더 보기'}
-          </button>
-        </div>
+          {/* Load More Button */}
+          {!isSearchMode && !selectedProject && requests.length < total && (
+            <div className="mt-8 text-center">
+              <button
+                onClick={loadMore}
+                disabled={loading}
+                className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+              >
+                {loading ? '로딩 중...' : '더 보기'}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* Detail Modal */}

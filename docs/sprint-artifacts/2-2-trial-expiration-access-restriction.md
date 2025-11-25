@@ -64,7 +64,7 @@ so that **사용자가 결제하도록 유도할 수 있다**.
 
 - **Framework**: Next.js 14 (App Router, Middleware)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (getServerSession)
+- **Authentication**: NextAuth.js v4 (getServerSession)
 - **Routing**: Next.js middleware for server-side access control
 - **UI Components**: Tailwind CSS
 
@@ -95,7 +95,7 @@ so that **사용자가 결제하도록 유도할 수 있다**.
   - Uses: `prisma.user.findUnique({ where: { id: session.user.id }, select: { subscriptionTier, trialEndsAt } })`
 
 - **Architectural Patterns Established:**
-  - NextAuth.js v5 getServerSession pattern for authentication
+  - NextAuth.js v4 getServerSession pattern for authentication
   - React Server Components + Client Components separation
   - Tailwind CSS styling (orange theme for trial-related UI)
   - Jest + mock Prisma testing pattern

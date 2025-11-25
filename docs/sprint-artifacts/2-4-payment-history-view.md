@@ -78,7 +78,7 @@ so that **결제 정보를 확인할 수 있다**.
 
 - **Framework**: Next.js 14 (App Router, Server Components)
 - **Database**: PostgreSQL (Supabase), Prisma ORM
-- **Authentication**: NextAuth.js v5 (getServerSession)
+- **Authentication**: NextAuth.js v4 (getServerSession)
 - **UI Components**: Tailwind CSS
 - **Date Formatting**: date-fns or Intl.DateTimeFormat
 

@@ -1,48 +1,41 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
-import { prisma } from '@/lib/prisma';
+import { getToken } from 'next-auth/jwt';
 
 /**
  * Middleware for trial expiration access control
  * Story 2.2: 체험 종료 후 접근 제한
+ *
+ * Note: Middleware runs in Edge Runtime, so we use JWT token
+ * instead of database queries. Subscription info is stored in JWT.
  */
 export async function middleware(request: NextRequest) {
   try {
-    // Get authenticated session
-    const session = await getServerSession(authOptions);
-
-    // If no session, let Next.js handle redirect to login
-    if (!session?.user?.id) {
-      return NextResponse.next();
-    }
-
-    // Query user subscription data
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: {
-        subscriptionTier: true,
-        trialEndsAt: true,
-        subscriptionStatus: true,
-      },
+    // Get JWT token (works in Edge Runtime)
+    const token = await getToken({
+      req: request,
+      secret: process.env.NEXTAUTH_SECRET,
     });
 
-    // If user not found, proceed (should not happen)
-    if (!user) {
+    // If no token, let Next.js handle redirect to login
+    if (!token) {
       return NextResponse.next();
     }
 
+    // Check subscription info from JWT token
+    const subscriptionTier = token.subscriptionTier as string | undefined;
+    const trialEndsAt = token.trialEndsAt as string | undefined;
+
     // LIFETIME tier users always have access
-    if (user.subscriptionTier === 'LIFETIME') {
+    if (subscriptionTier === 'LIFETIME') {
       return NextResponse.next();
     }
 
     // Check if FREE_TRIAL and trial has expired
     if (
-      user.subscriptionTier === 'FREE_TRIAL' &&
-      user.trialEndsAt &&
-      user.trialEndsAt < new Date()
+      subscriptionTier === 'FREE_TRIAL' &&
+      trialEndsAt &&
+      new Date(trialEndsAt) < new Date()
     ) {
       // Redirect to trial expired page
       return NextResponse.redirect(

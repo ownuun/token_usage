@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Profession } from '@prisma/client';
 
@@ -71,7 +71,7 @@ export async function PATCH(req: Request) {
     // Build update data object
     const updateData: {
       name?: string;
-      profession?: Profession;
+      profession?: Profession | null;
     } = {};
 
     // Validate and add name if provided

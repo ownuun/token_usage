@@ -1,0 +1,115 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4-3</storyId>
+    <title>서비스별 사용 비율 차트</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-3-service-usage-ratio-chart.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>사용자</asA>
+    <iWant>OpenAI vs Anthropic 사용 비율을 파이 차트로 보고</iWant>
+    <soThat>어느 서비스를 더 많이 쓰는지 알 수 있다</soThat>
+    <tasks>
+      <task id="1" title="ServiceRatioChart 컴포넌트 생성" acs="1,2,3,4">
+        <subtask id="1.1">Recharts PieChart 컴포넌트 임포트 및 설정</subtask>
+        <subtask id="1.2">/api/tokens/stats API 재사용하여 byProvider 데이터 페칭</subtask>
+        <subtask id="1.3">파이 차트 데이터 포맷 변환 (name, value)</subtask>
+        <subtask id="1.4">색상 맵 정의 (OPENAI: 파랑, CLAUDE: 오렌지, GEMINI: 초록)</subtask>
+        <subtask id="1.5">PieChart with Cell 컴포넌트 구현</subtask>
+        <subtask id="1.6">label prop으로 퍼센트 표시 (name: X%)</subtask>
+        <subtask id="1.7">Tooltip 설정 (toLocaleString 포맷)</subtask>
+        <subtask id="1.8">커스텀 레전드 구현 (색상 원 + 이름 + 퍼센트 + 토큰 수)</subtask>
+        <subtask id="1.9">Skeleton 로딩 상태</subtask>
+        <subtask id="1.10">빈 데이터 처리 (데이터 없음 메시지)</subtask>
+      </task>
+      <task id="2" title="Dashboard 페이지에 통합" acs="1,2,3,4">
+        <subtask id="2.1">app/dashboard/page.tsx에 ServiceRatioChart 추가</subtask>
+        <subtask id="2.2">기존 UsageChart 그리드와 동일한 레이아웃 적용</subtask>
+        <subtask id="2.3">차트 배치 순서 조정 (TokenStatsCard → UsageCharts → ServiceRatioChart)</subtask>
+      </task>
+      <task id="3" title="테스트 작성" acs="all">
+        <subtask id="3.1">컴포넌트 렌더링 테스트 (파이 차트, 레전드, 데이터 표시)</subtask>
+        <subtask id="3.2">색상 매핑 테스트</subtask>
+        <subtask id="3.3">퍼센트 계산 검증</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">파이 차트 또는 도넛 차트</criterion>
+    <criterion id="2">OpenAI: X% (색상: 파랑)</criterion>
+    <criterion id="3">Anthropic: Y% (색상: 오렌지)</criterion>
+    <criterion id="4">레전드 및 퍼센트 표시</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="3.3 Story 4.3">
+        API: /api/tokens/stats 재사용 (byProvider 데이터). 색상 표준: OPENAI: #3B82F6, CLAUDE: #F97316, GEMINI: #10B981. PieChart with Cell 컴포넌트, label prop으로 퍼센트 자동 표시, 커스텀 레전드 구현.
+      </doc>
+      <doc path="docs/sprint-artifacts/4-2-daily-monthly-usage-graphs.md" title="Story 4.2 Completion" section="Dev-Agent-Record">
+        Recharts 라이브러리 이미 설치됨 (^3.5.0). React Query 패턴 확립: 5분 staleTime, queryKey 캐싱. 대시보드 그리드 레이아웃, Tailwind 카드 스타일, Skeleton 로딩 패턴. Recharts 테스트 제약: JSDOM에서 SVG 렌더링 제한.
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="2.2-3.1">
+        Next.js App Router, Tailwind CSS, React Query. API Routes, Service Layer, Authentication Middleware. Prisma ORM, PostgreSQL.
+      </doc>
+    </docs>
+    <code>
+      <artifact path="app/api/tokens/stats/route.ts" kind="api" symbol="GET" reason="이미 byProvider 배열 반환하는 API - 재사용 필수" />
+      <artifact path="app/dashboard/TokenStatsCard.tsx" kind="component" reason="React Query 패턴 참고: queryKey ['tokenStats'], 5분 staleTime, Skeleton 로딩, 에러 상태" />
+      <artifact path="app/dashboard/UsageChart.tsx" kind="component" reason="Recharts 패턴 참고: ResponsiveContainer height 320px, Tooltip formatter, 로딩/에러/빈 상태 처리" />
+      <artifact path="app/dashboard/page.tsx" kind="page" lines="53-71" reason="Dashboard 레이아웃 및 차트 통합 위치 - ServiceRatioChart를 UsageChart grid 아래에 추가" />
+    </code>
+    <dependencies>
+      <npm>
+        <package name="recharts" version="^3.5.0">PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer</package>
+        <package name="@tanstack/react-query" version="^5.90.10">useQuery hook for data fetching</package>
+        <package name="next" version="^14.2.33">App Router, Client Components</package>
+        <package name="tailwindcss" version="^4.1.17">Utility-first CSS</package>
+        <package name="jest" version="^30.2.0">Unit testing with @testing-library/react</package>
+      </npm>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="api-reuse">MUST reuse /api/tokens/stats API - DO NOT create new endpoint. byProvider data already available.</constraint>
+    <constraint type="color-standards">MUST use exact colors: OPENAI #3B82F6, CLAUDE #F97316, GEMINI #10B981</constraint>
+    <constraint type="chart-height">Chart height MUST be 320px to match UsageChart component</constraint>
+    <constraint type="react-query-caching">MUST use queryKey: ['tokenStats'] to share cache with TokenStatsCard. staleTime: 5 minutes.</constraint>
+    <constraint type="layout">Card style: bg-white rounded-lg shadow p-6. Grid: grid-cols-1 lg:grid-cols-2 gap-6</constraint>
+    <constraint type="recharts-usage">PieChart with Cell for custom colors. ResponsiveContainer for responsive sizing.</constraint>
+    <constraint type="data-transformation">Chart data: byProvider.map(p => ({ name: p.provider, value: p.totalTokens }))</constraint>
+    <constraint type="ui-consistency">Loading: animate-pulse with gray-200. Error: "데이터를 불러오는데 실패했습니다." Empty: "데이터가 없습니다."</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="GET /api/tokens/stats" kind="REST" signature="GET /api/tokens/stats" path="app/api/tokens/stats/route.ts">
+      <authentication>NextAuth getServerSession required</authentication>
+      <response status="200">{ totalTokens: number, totalCost: string, byProvider: Array&lt;{ provider: 'OPENAI'|'CLAUDE'|'GEMINI', totalTokens: number, cost: string }&gt; }</response>
+    </interface>
+    <interface name="ServiceRatioChart" kind="React Component" signature="export default function ServiceRatioChart()" path="app/dashboard/ServiceRatioChart.tsx">
+      <usage>Client component, no props, self-contained with React Query</usage>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Jest ^30.2.0 with @testing-library/react ^16.3.0. Test file: ServiceRatioChart.test.tsx. QueryClient wrapper for React Query. Mock global.fetch. Recharts SVG rendering limited in JSDOM - validate ResponsiveContainer instead.</standards>
+    <locations>app/dashboard/ServiceRatioChart.test.tsx</locations>
+    <ideas>
+      <idea criterion="all" priority="high">Loading state: mock fetch to never resolve, check animate-pulse elements</idea>
+      <idea criterion="all" priority="high">Error state: mock fetch reject, verify error message</idea>
+      <idea criterion="all" priority="high">Empty data: mock empty byProvider, verify empty state message</idea>
+      <idea criterion="1" priority="high">Chart rendering: mock 3 providers, verify ResponsiveContainer presence</idea>
+      <idea criterion="2,3" priority="high">Color mapping: verify Cell components use correct COLORS map</idea>
+      <idea criterion="4" priority="high">Percentage calculation: mock known values, verify percentage text</idea>
+      <idea criterion="4" priority="medium">Custom legend: verify color circles, provider names, token counts</idea>
+      <idea criterion="4" priority="medium">Tooltip formatting: verify toLocaleString() usage</idea>
+      <idea criterion="all" priority="medium">API integration: verify fetch called with /api/tokens/stats</idea>
+      <idea criterion="all" priority="medium">React Query caching: verify queryKey ['tokenStats'] with 5min staleTime</idea>
+    </ideas>
+  </tests>
+</story-context>

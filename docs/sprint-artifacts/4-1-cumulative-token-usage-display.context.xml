@@ -1,0 +1,192 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.1</storyId>
+    <title>누적 토큰 사용량 표시</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-1-cumulative-token-usage-display.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>사용자</asA>
+    <iWant>내 누적 총 토큰 사용량을 보고</iWant>
+    <soThat>전체 사용량을 파악할 수 있다</soThat>
+    <tasks>
+      <task id="1" ac="1,3,4">API 엔드포인트 /api/tokens/stats 생성
+        <subtask id="1.1">Prisma TokenUsage.groupBy() 사용하여 provider별 집계</subtask>
+        <subtask id="1.2">총 토큰 수 및 비용 계산</subtask>
+        <subtask id="1.3">응답 형식: { totalTokens, totalCost, byProvider[] } 반환</subtask>
+        <subtask id="1.4">인증 미들웨어 적용 (getServerSession)</subtask>
+      </task>
+      <task id="2" ac="1,2,3">TokenStatsCard 컴포넌트 생성
+        <subtask id="2.1">React Query로 /api/tokens/stats 데이터 페칭</subtask>
+        <subtask id="2.2">큰 숫자 표시 (text-4xl, font-bold)</subtask>
+        <subtask id="2.3">toLocaleString() 사용하여 1,000 단위 콤마 표시</subtask>
+        <subtask id="2.4">서비스별 사용량 목록 (provider, totalTokens)</subtask>
+        <subtask id="2.5">Skeleton 로딩 상태 처리</subtask>
+      </task>
+      <task id="3" ac="4">Dashboard 페이지에 통합
+        <subtask id="3.1">app/dashboard/page.tsx에 TokenStatsCard 추가</subtask>
+        <subtask id="3.2">Grid 레이아웃으로 배치 (md:grid-cols-2 lg:grid-cols-3)</subtask>
+        <subtask id="3.3">React Query 캐싱 설정 (staleTime: 5분)</subtask>
+      </task>
+      <task id="4">테스트 작성
+        <subtask id="4.1">API 엔드포인트 단위 테스트 (인증, 집계 로직)</subtask>
+        <subtask id="4.2">컴포넌트 렌더링 테스트 (로딩, 데이터 표시)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">대시보드 상단에 큰 숫자로 총 토큰 표시</criterion>
+    <criterion id="2">1,000 단위 콤마 (예: 1,234,567)</criterion>
+    <criterion id="3">서비스별 사용량 (OpenAI: X, Anthropic: Y)</criterion>
+    <criterion id="4">실시간 업데이트 (동기화 후)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>3.1 Story 4.1: 누적 토큰 사용량 표시</section>
+        <snippet>API: /api/tokens/stats using Prisma TokenUsage.groupBy(). Returns totalTokens, totalCost, and byProvider array. UI: TokenStatsCard component with text-4xl display, toLocaleString() formatting, and React Query caching.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>LifeToken - 시스템 아키텍처</title>
+        <section>3.1 핵심 엔티티 - TokenUsage Model</section>
+        <snippet>TokenUsage는 일별 토큰 사용량 집계 테이블. userId, provider, model, date별 unique constraint. 인덱스: @@index([userId, date]). 대시보드 빠른 조회용으로 ApiRequest 대신 TokenUsage 사용.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/retrospectives/epic-3a-retrospective.md</path>
+        <title>Epic 3A Retrospective</title>
+        <section>3.1 기술적 성공 - 효율적인 데이터 집계</section>
+        <snippet>Map 기반 집계 O(n) 시간복잡도 검증됨. API 구조 일관성: /api/requests/by-project, /api/requests/tags 패턴. TypeScript strict mode 통과. React Query 캐싱 (staleTime 5분) 검증.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <file>
+        <path>app/api/requests/by-project/route.ts</path>
+        <kind>api-route</kind>
+        <symbol>GET</symbol>
+        <lines>36-71</lines>
+        <reason>프로젝트별 집계 참고 패턴 - Map 기반 grouping, provider별 totalTokens/cost 계산, Prisma select 최적화</reason>
+      </file>
+      <file>
+        <path>app/api/requests/tags/route.ts</path>
+        <kind>api-route</kind>
+        <symbol>GET</symbol>
+        <lines>19-78</lines>
+        <reason>태그별 통계 참고 패턴 - getServerSession 인증, Prisma findMany with select, Map 집계, _sum aggregation</reason>
+      </file>
+      <file>
+        <path>lib/auth.ts</path>
+        <kind>config</kind>
+        <symbol>authOptions</symbol>
+        <lines>all</lines>
+        <reason>NextAuth.js 인증 설정 - getServerSession(authOptions)에서 import 필요</reason>
+      </file>
+      <file>
+        <path>lib/prisma.ts</path>
+        <kind>service</kind>
+        <symbol>prisma</symbol>
+        <lines>all</lines>
+        <reason>Prisma 클라이언트 singleton - TokenUsage 쿼리에 사용</reason>
+      </file>
+      <file>
+        <path>prisma/schema.prisma</path>
+        <kind>schema</kind>
+        <symbol>TokenUsage</symbol>
+        <lines>model TokenUsage</lines>
+        <reason>일별 집계 테이블 스키마 - userId, provider, model, date, totalTokens, estimatedCost 필드</reason>
+      </file>
+    </code>
+
+    <dependencies>
+      <node>
+        <package name="@prisma/client" version="^6.19.0" />
+        <package name="next" version="^14.2.33" />
+        <package name="next-auth" version="^4.24.13" />
+        <package name="react" version="^18.3.1" />
+        <package name="react-dom" version="^18.3.1" />
+        <package name="typescript" version="^5.9.3" />
+        <package name="tailwindcss" version="^4.1.17" devDependency="true" />
+      </node>
+      <note>React Query / TanStack Query not yet installed - may need: @tanstack/react-query</note>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="data">TokenUsage 테이블 사용 (일별 집계) - ApiRequest는 상세 기록용으로 집계에 사용 금지</constraint>
+    <constraint type="authentication">모든 API는 getServerSession(authOptions) 인증 필수</constraint>
+    <constraint type="aggregation">Prisma groupBy() 사용 - _sum aggregation으로 totalTokens, estimatedCost 합산</constraint>
+    <constraint type="performance">인덱스 활용 필수 - @@index([userId, date]) 쿼리 최적화</constraint>
+    <constraint type="ui">Tailwind CSS 클래스만 사용 - 인라인 스타일 금지</constraint>
+    <constraint type="pattern">API 응답 일관성 - { totalTokens: number, totalCost: string, byProvider: Array } 형식</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>GET /api/tokens/stats</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        Response: {
+          totalTokens: number;
+          totalCost: string;
+          byProvider: Array&lt;{
+            provider: 'OPENAI' | 'CLAUDE' | 'GEMINI';
+            totalTokens: number;
+            cost: string;
+          }&gt;;
+        }
+      </signature>
+      <path>app/api/tokens/stats/route.ts (to be created)</path>
+    </interface>
+    <interface>
+      <name>TokenStatsCard Component</name>
+      <kind>React Component</kind>
+      <signature>
+        export default function TokenStatsCard(): JSX.Element
+        - Uses React Query: useQuery({ queryKey: ['tokenStats'], queryFn: ... })
+        - Displays: totalTokens (text-4xl), byProvider list, totalCost
+        - Loading: Skeleton component
+      </signature>
+      <path>app/dashboard/TokenStatsCard.tsx (to be created)</path>
+    </interface>
+    <interface>
+      <name>prisma.tokenUsage.groupBy()</name>
+      <kind>Prisma query</kind>
+      <signature>
+        await prisma.tokenUsage.groupBy({
+          by: ['provider'],
+          where: { userId: session.user.id },
+          _sum: { totalTokens: true, estimatedCost: true }
+        })
+      </signature>
+      <path>lib/prisma.ts (existing)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Jest + Testing Library for React components.
+      API routes: unit tests with mocked Prisma and NextAuth.
+      File location: tests/ directory (or __tests__ co-located).
+      Coverage goal: all acceptance criteria mapped to test cases.
+    </standards>
+    <locations>tests/, **/__tests__/</locations>
+    <ideas>
+      <idea ac="1">API /api/tokens/stats returns 200 with valid session</idea>
+      <idea ac="1">API /api/tokens/stats returns 401 without session</idea>
+      <idea ac="1,3">API correctly aggregates totalTokens from multiple TokenUsage records</idea>
+      <idea ac="3">API byProvider array includes all providers with non-zero tokens</idea>
+      <idea ac="2">TokenStatsCard displays numbers with toLocaleString() formatting</idea>
+      <idea ac="1,2">TokenStatsCard renders Skeleton during loading</idea>
+      <idea ac="4">React Query cache invalidates after 5 minutes (staleTime)</idea>
+    </ideas>
+  </tests>
+</story-context>

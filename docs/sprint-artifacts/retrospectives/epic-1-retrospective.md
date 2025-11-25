@@ -62,7 +62,7 @@ Epic 1 (사용자 인증 및 계정 관리)이 **100% 완료**되었습니다. 5
 ### 1. 완벽한 아키텍처 일관성
 
 **패턴 재사용:**
-- NextAuth.js v5 인증 패턴
+- NextAuth.js v4 인증 패턴
 - bcrypt cost factor 12 (모든 비밀번호 해싱)
 - Prisma ORM parameterized queries (SQL Injection 방어)
 - API 에러 응답 형식: `NextResponse.json({ error }, { status })`

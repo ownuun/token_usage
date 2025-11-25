@@ -1,0 +1,275 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.4</storyId>
+    <title>시간 범위 필터</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-4-time-range-filter.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>사용자</asA>
+    <iWant>시간 범위를 선택하여 데이터를 필터링하고</iWant>
+    <soThat>특정 기간의 사용량을 분석할 수 있다</soThat>
+    <tasks>
+      - Task 1: DateRangeFilter 컴포넌트 생성 (6 subtasks)
+      - Task 2: DatePickerModal 컴포넌트 생성 (6 subtasks)
+      - Task 3: 차트 컴포넌트 수정 (5 subtasks)
+      - Task 4: API 엔드포인트 수정 (5 subtasks)
+      - Task 5: Dashboard 페이지 통합 (4 subtasks)
+      - Task 6: 테스트 작성 (4 subtasks)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">드롭다운 선택: 오늘 / 이번 주 / 이번 달 / 전체 / 커스텀</criterion>
+    <criterion id="2">커스텀 선택 시 날짜 범위 선택기 표시</criterion>
+    <criterion id="3">선택 시 모든 차트(TokenStatsCard, UsageChart, ServiceRatioChart) 업데이트</criterion>
+    <criterion id="4">URL 쿼리 파라미터에 범위 반영 (새로고침 시 유지)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>3.4 Story 4.4: 시간 범위 필터</section>
+        <snippet>시간 범위 선택하여 모든 차트 업데이트. DateRangeFilter 컴포넌트와 date-fns를 사용한 날짜 계산. useSearchParams와 useRouter로 URL 상태 관리. react-datepicker 라이브러리 사용.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>LifeToken - 시스템 아키텍처</title>
+        <section>2. 시스템 아키텍처</section>
+        <snippet>Next.js 14 App Router, React 18, TypeScript 5.9.3, Tailwind CSS 4.1.17, Prisma ORM 6.19.0, React Query for server state management</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>LifeToken - Epic & Story Breakdown</title>
+        <section>Epic 4 - Story 4.4</section>
+        <snippet>사용자가 시간 범위를 선택하여 데이터를 필터링하고 특정 기간의 사용량을 분석할 수 있도록 드롭다운과 커스텀 날짜 선택기 제공</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/4-3-service-usage-ratio-chart.md</path>
+        <title>Story 4.3: 서비스별 사용 비율 차트</title>
+        <section>Dev Notes - 이전 Story에서의 학습 내용</section>
+        <snippet>Recharts, React Query 패턴, date-fns 이미 설치됨. 320px chart height, grid layout, Tailwind card styling 등 UI 패턴 확립됨. Jest + @testing-library/react 테스팅 환경 구축 완료.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>app/dashboard/DateRangeFilter.tsx</path>
+        <kind>component</kind>
+        <symbol>DateRangeFilter</symbol>
+        <lines>to-be-created</lines>
+        <reason>Main component to implement - dropdown with date range options</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/DatePickerModal.tsx</path>
+        <kind>component</kind>
+        <symbol>DatePickerModal</symbol>
+        <lines>to-be-created</lines>
+        <reason>Modal component for custom date range selection</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/TokenStatsCard.tsx</path>
+        <kind>component</kind>
+        <symbol>TokenStatsCard</symbol>
+        <lines>1-101</lines>
+        <reason>Needs modification to accept range props and pass to API</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/UsageChart.tsx</path>
+        <kind>component</kind>
+        <symbol>UsageChart</symbol>
+        <lines>1-150</lines>
+        <reason>Already accepts range prop (30days/12months) - needs extension for custom ranges</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/ServiceRatioChart.tsx</path>
+        <kind>component</kind>
+        <symbol>ServiceRatioChart</symbol>
+        <lines>1-149</lines>
+        <reason>Needs modification to accept range props and filter data by date</reason>
+      </artifact>
+      <artifact>
+        <path>app/dashboard/page.tsx</path>
+        <kind>page</kind>
+        <symbol>DashboardPage</symbol>
+        <lines>11-99</lines>
+        <reason>Server component - needs to use useSearchParams and pass props to all chart components</reason>
+      </artifact>
+      <artifact>
+        <path>app/api/tokens/stats/route.ts</path>
+        <kind>api</kind>
+        <symbol>GET</symbol>
+        <lines>existing</lines>
+        <reason>Needs modification to accept range, start, end query params and filter by createdAt</reason>
+      </artifact>
+      <artifact>
+        <path>app/api/tokens/usage/route.ts</path>
+        <kind>api</kind>
+        <symbol>GET</symbol>
+        <lines>existing</lines>
+        <reason>Needs modification to accept range, start, end query params (in addition to existing range param)</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <node>
+        <package name="next" version="^14.2.33" />
+        <package name="react" version="^18.3.1" />
+        <package name="react-dom" version="^18.3.1" />
+        <package name="typescript" version="^5.9.3" />
+        <package name="@tanstack/react-query" version="^5.90.10" />
+        <package name="recharts" version="^3.5.0" />
+        <package name="date-fns" version="^4.1.0" status="installed" />
+        <package name="react-datepicker" version="latest" status="needs-installation" note="Required for custom date range picker" />
+        <package name="@types/react-datepicker" version="latest" status="needs-installation" note="TypeScript types for react-datepicker" />
+        <package name="tailwindcss" version="^4.1.17" />
+        <package name="jest" version="^30.2.0" />
+        <package name="@testing-library/react" version="^16.3.0" />
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint category="url-state">
+      - Use Next.js App Router useSearchParams and useRouter from 'next/navigation'
+      - URL pattern: /dashboard?range=week or /dashboard?range=custom&start=2025-01-01&end=2025-01-31
+      - Query params persist on page refresh
+      - All charts read same URL params for automatic synchronization
+    </constraint>
+    <constraint category="date-calculation">
+      - Use date-fns library (already installed)
+      - Functions: startOfWeek, startOfMonth, subDays, format, parseISO
+      - Date format: 'yyyy-MM-dd' (ISO format)
+      - Today: startOfDay(new Date())
+      - This week: startOfWeek(new Date())
+      - This month: startOfMonth(new Date())
+    </constraint>
+    <constraint category="component-architecture">
+      - DashboardPage: Server component (cannot use hooks directly)
+      - DateRangeFilter: Client component ('use client' directive)
+      - All chart components: Accept props { range?, start?, end? }
+      - Props interface: DateRangeProps with optional fields
+      - Default values: range='all', start=null, end=null
+    </constraint>
+    <constraint category="api-modifications">
+      - Add range, start, end query parameter support to existing APIs
+      - Use Prisma where clause with createdAt filter
+      - Date parsing: parseISO from date-fns
+      - Validation: Check for invalid dates, handle edge cases
+      - Maintain backward compatibility (no params = all data)
+    </constraint>
+    <constraint category="ui-patterns">
+      - Card styling: bg-white rounded-lg shadow p-4
+      - Chart height: 320px (consistent with existing charts)
+      - Grid layout: grid-cols-1 lg:grid-cols-2 gap-6
+      - Loading states: animate-pulse Tailwind animation
+      - Error messages: Korean text in red (text-red-500)
+    </constraint>
+    <constraint category="react-query">
+      - Update queryKey to include range params: ['tokenStats', range, start, end]
+      - staleTime: 5 minutes (300000ms)
+      - Cache invalidation: query key changes trigger refetch
+      - Error handling: display Korean error messages
+    </constraint>
+    <constraint category="testing">
+      - Jest + @testing-library/react pattern established
+      - Test all edge cases: today, week, month, all, custom
+      - Test URL param reading and updates
+      - Test date validation and error handling
+      - Test API integration with different range params
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>DateRangeProps</name>
+      <kind>TypeScript interface</kind>
+      <signature>
+        interface DateRangeProps {
+          range?: 'today' | 'week' | 'month' | 'all' | 'custom';
+          start?: string | null;
+          end?: string | null;
+        }
+      </signature>
+      <path>to-be-defined</path>
+    </interface>
+    <interface>
+      <name>DatePickerModalProps</name>
+      <kind>TypeScript interface</kind>
+      <signature>
+        interface DatePickerModalProps {
+          onConfirm: (start: Date, end: Date) => void;
+          onCancel: () => void;
+        }
+      </signature>
+      <path>app/dashboard/DatePickerModal.tsx</path>
+    </interface>
+    <interface>
+      <name>GET /api/tokens/stats</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        GET /api/tokens/stats?range={today|week|month|all|custom}&start={YYYY-MM-DD}&end={YYYY-MM-DD}
+        Response: { totalTokens: number, totalCost: string, byProvider: Array }
+      </signature>
+      <path>app/api/tokens/stats/route.ts</path>
+    </interface>
+    <interface>
+      <name>GET /api/tokens/usage</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        GET /api/tokens/usage?range={30days|12months|today|week|month|all|custom}&start={YYYY-MM-DD}&end={YYYY-MM-DD}
+        Response: { data: UsageData[], range: string }
+      </signature>
+      <path>app/api/tokens/usage/route.ts</path>
+    </interface>
+    <interface>
+      <name>useSearchParams</name>
+      <kind>Next.js hook</kind>
+      <signature>
+        const searchParams = useSearchParams();
+        const range = searchParams.get('range') || 'all';
+      </signature>
+      <path>next/navigation</path>
+    </interface>
+    <interface>
+      <name>useRouter</name>
+      <kind>Next.js hook</kind>
+      <signature>
+        const router = useRouter();
+        router.push(`/dashboard?${params.toString()}`);
+      </signature>
+      <path>next/navigation</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Jest 30.2.0 + @testing-library/react 16.3.0 established in Story 4.2 and 4.3.
+      Test pattern: render component with QueryClientProvider wrapper, mock fetch responses, use waitFor for async assertions.
+      Test categories: loading states, error states, empty data, success cases, user interactions.
+      JSDOM limitations: SVG rendering limited, validate component presence rather than full rendering for charts.
+    </standards>
+    <locations>
+      app/dashboard/*.test.tsx - Component tests
+      app/api/*/route.test.ts - API route tests (if created)
+    </locations>
+    <ideas>
+      <test ac="1">DateRangeFilter renders dropdown with all options (오늘/이번 주/이번 달/전체/커스텀)</test>
+      <test ac="1">Selecting dropdown option updates URL query params</test>
+      <test ac="2">Selecting "커스텀" shows DatePickerModal</test>
+      <test ac="2">DatePickerModal confirms with start/end dates and updates URL</test>
+      <test ac="3">All chart components receive range props and update queryKey</test>
+      <test ac="3">API calls include range, start, end query parameters</test>
+      <test ac="4">URL params persist on page refresh (test with initial searchParams)</test>
+      <test ac="4">Multiple components read same URL params and stay synchronized</test>
+      <test>Date calculation functions work correctly (startOfWeek, startOfMonth, etc.)</test>
+      <test>Invalid date input handled gracefully</test>
+      <test>API filters data correctly by createdAt for each range option</test>
+      <test>React Query cache invalidates when range params change</test>
+    </ideas>
+  </tests>
+</story-context>
